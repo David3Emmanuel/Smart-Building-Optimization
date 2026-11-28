@@ -456,6 +456,8 @@ def main(argv: list[str] | None = None) -> int:
                                help="seconds allowed per subproblem")
     select_parser.add_argument("--gap", type=float, default=1e-3,
                                help="relative MIP gap accepted as solved")
+    select_parser.add_argument("--warm-start", action="store_true",
+                               help="start each grid cell from the previous cell's solution")
     select_parser.add_argument("--fronts", default="all",
                                help="comma-separated scenarios to build fronts for, or all")
 
@@ -489,7 +491,9 @@ def main(argv: list[str] | None = None) -> int:
 
     periods = args.periods or case.periods
     directory = Path(args.out)
-    options = SolveOptions(time_limit=args.time_limit, gap_rel=args.gap)
+    options = SolveOptions(
+        time_limit=args.time_limit, gap_rel=args.gap, warm_start=args.warm_start
+    )
     if args.fronts == "all":
         fronts_to_build = tuple(range(len(case.scenarios)))
     else:

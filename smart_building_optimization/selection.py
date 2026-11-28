@@ -42,7 +42,7 @@ normalized regret over the projection scenarios, carried by a scalar ``z``.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from itertools import product
 
 import numpy as np
@@ -93,6 +93,7 @@ class Weights:
 class SolveOptions:
     time_limit: float | None = None
     gap_rel: float | None = None
+    warm_start: bool = False
     msg: bool = False
 
 
@@ -610,6 +611,7 @@ class Programme:
             msg=options.msg,
             timeLimit=options.time_limit,
             gapRel=options.gap_rel,
+            warmStart=options.warm_start,
         )
         stats = self.problem.solve(solver)
         optimal = stats.status == pulp.LpSolveStatus.Optimal
@@ -760,6 +762,7 @@ def front(
     solves = 0
     feasible = 0
     unproven = 0
+    first_solve = True
     for cost_bound in cost_values:
         for risk_bound in risk_values:
             programme.bound_cost(cost_bound)
@@ -773,7 +776,14 @@ def front(
                     + programme.carbon[scenario] / carbon_reference
                 )
             )
-            outcome = programme.solve(options)
+            # A grid cell starts from the previous cell's solution when warm
+            # starting is asked for: adjacent cells have similar optima, and
+            # this buys a better incumbent even where it cannot close the gap.
+            cell_options = options
+            if options.warm_start and not first_solve:
+                cell_options = replace(options, warm_start=True)
+            outcome = programme.solve(cell_options)
+            first_solve = False
             solves += 1
             if not outcome.has_solution or outcome.simulation is None:
                 continue
