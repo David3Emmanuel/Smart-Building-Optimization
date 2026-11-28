@@ -13,6 +13,12 @@ Three subcommands:
     ``--time-limit`` and ``--gap``; a plan the solver could not prove optimal is
     reported as unproven rather than silently accepted.
 
+``roll``
+    Solves the horizon in rolling blocks, committing each block and re-solving
+    the next from the condition it leaves behind. This is the method that makes
+    the 25-year case solvable at all; the block and look-ahead lengths are
+    explicit.
+
 ``case-table``
     Prints the parameter table with the provenance of every value, optionally
     writing it to a file. The table is generated from
@@ -38,6 +44,7 @@ from .export import export_sample_data
 from .formatting import render_value as _render
 from .items import Projection
 from .layers import assemble_inventory, build_projection
+from .rolling import RollingResult, rolling_solve
 from .selection import (
     OBJECTIVES,
     Front,
@@ -422,6 +429,94 @@ def write_selection_csvs(
     return written
 
 
+def format_roll(result: RollingResult, case: Case) -> str:
+    """The rolling-horizon report: the blocks, the assembled plan and its scores."""
+    simulation = result.simulation
+    scenario_name = case.scenarios[result.scenario]
+    lines = [
+        f"Rolling horizon, objective {result.objective}, scenario {scenario_name}, "
+        f"{len(result.blocks)} blocks over {case.periods} periods",
+        "",
+        "| block | first period | periods | committed | status | gap | block value | s |",
+        "|---|---|---|---|---|---|---|---|",
+    ]
+    for number, run in enumerate(result.blocks, start=1):
+        gap = f"{100 * run.gap:.2f}%" if run.gap is not None else "-"
+        lines.append(
+            f"| {number} | {run.start + 1} | {run.length} | {run.committed} "
+            f"| {run.status} | {gap} | {_money(run.value)} | {run.seconds:.1f} |"
+        )
+    elapsed = sum(run.seconds for run in result.blocks)
+    unproven = sum(1 for run in result.blocks if not run.optimal)
+    lines += [
+        "",
+        f"Assembled plan: cost {_money(simulation.cost)}, "
+        f"failure cost {_money(float(simulation.failure_cost[result.scenario]))}",
+        "| scenario | risk | carbon | condition shortfall | comfort shortfall |",
+        "|---|---|---|---|---|",
+    ]
+    for index, scenario in enumerate(case.scenarios):
+        lines.append(
+            f"| {scenario} | {simulation.risk[index]:.3f} "
+            f"| {_money(float(simulation.carbon[index]))} "
+            f"| {float(simulation.condition_shortfall[index]):.4f} "
+            f"| {float(simulation.comfort_shortfall[index]):.4f} |"
+        )
+    lines += [
+        "",
+        f"Blocks unproven: {unproven}; block time {elapsed:.0f} s.",
+    ]
+    return "\n".join(lines) + "\n"
+
+
+def write_roll_csvs(result: RollingResult, case: Case, directory: Path) -> list[Path]:
+    """Write the assembled plan, the block log and the scenario metrics."""
+    written: list[Path] = []
+    names = case.component_names
+    path = directory / "plan.csv"
+    rows = [
+        [names[i], t + 1, case.actions[action]]
+        for i, row in enumerate(result.decision)
+        for t, action in enumerate(row)
+    ]
+    _write_csv(path, ["component", "period", "action"], rows)
+    written.append(path)
+
+    path = directory / "blocks.csv"
+    rows = [
+        [number, run.start + 1, run.length, run.committed, run.status,
+         "" if run.gap is None else f"{run.gap:.8f}", f"{run.value:.6f}",
+         f"{run.seconds:.2f}"]
+        for number, run in enumerate(result.blocks, start=1)
+    ]
+    _write_csv(
+        path,
+        ["block", "first_period", "periods", "committed", "status", "gap", "value", "seconds"],
+        rows,
+    )
+    written.append(path)
+
+    path = directory / "metrics.csv"
+    rows = [
+        [scenario, f"{result.simulation.cost:.6f}",
+         f"{result.simulation.risk[index]:.10f}",
+         f"{result.simulation.carbon[index]:.6f}",
+         f"{result.simulation.failure_cost[index]:.6f}",
+         f"{result.simulation.condition_shortfall[index]:.6f}",
+         f"{result.simulation.comfort_shortfall[index]:.6f}",
+         result.simulation.cap_breaches, result.simulation.window_breaches]
+        for index, scenario in enumerate(case.scenarios)
+    ]
+    _write_csv(
+        path,
+        ["scenario", "cost", "risk", "carbon", "failure_cost", "condition_shortfall",
+         "comfort_shortfall", "cap_breaches", "window_breaches"],
+        rows,
+    )
+    written.append(path)
+    return written
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="smart_building_optimization", description=__doc__
@@ -451,6 +546,18 @@ def main(argv: list[str] | None = None) -> int:
                                help="start each grid cell from the previous cell's solution")
     select_parser.add_argument("--fronts", default="all",
                                help="comma-separated scenarios to build fronts for, or all")
+
+    roll_parser = subparsers.add_parser(
+        "roll", help="solve the horizon in rolling blocks"
+    )
+    roll_parser.add_argument("--objective", default="cost", choices=["cost", "risk", "carbon"])
+    roll_parser.add_argument("--scenario", default="reference")
+    roll_parser.add_argument("--block", type=int, default=20, help="periods committed per block")
+    roll_parser.add_argument("--lookahead", type=int, default=8,
+                             help="extra periods solved but discarded at each block")
+    roll_parser.add_argument("--time-limit", type=float, default=120.0)
+    roll_parser.add_argument("--gap", type=float, default=0.05)
+    roll_parser.add_argument("--out", default="results/roll")
 
     table_parser = subparsers.add_parser(
         "case-table", help="print the parameter table with the provenance of every value"
@@ -487,6 +594,32 @@ def main(argv: list[str] | None = None) -> int:
         print(format_projection(projection, case), end="")
         directory = Path(args.out)
         for path in write_projection_csvs(projection, case, directory):
+            print(f"wrote {path}")
+        return 0
+
+    if args.command == "roll":
+        if args.scenario not in case.scenarios:
+            print(f"unknown scenario {args.scenario!r}; choose from {', '.join(case.scenarios)}")
+            return 1
+        inventory = assemble_inventory(case)
+        projection = build_projection(inventory, case)
+        options = SolveOptions(time_limit=args.time_limit, gap_rel=args.gap)
+        try:
+            result = rolling_solve(
+                inventory,
+                projection,
+                args.objective,
+                scenario=case.scenarios.index(args.scenario),
+                block=args.block,
+                lookahead=args.lookahead,
+                options=options,
+            )
+        except InfeasibleInstance as error:
+            print(f"infeasible instance: {error}")
+            return 1
+        print(format_roll(result, case), end="")
+        directory = Path(args.out)
+        for path in write_roll_csvs(result, case, directory):
             print(f"wrote {path}")
         return 0
 

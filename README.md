@@ -14,7 +14,7 @@ specification is [`Methodology.md`](Methodology.md).
 |---|---|---|
 | 1. Inventory and parameters | `InventoryLayer` | implemented — `smart_building_optimization/layers.py::assemble_inventory` |
 | 2. Condition projection | `ProjectionLayer` | implemented — `smart_building_optimization/layers.py::build_projection` |
-| 3. Intervention selection | `SelectionLayer` | implemented — `smart_building_optimization/selection.py`: the MILP, the ε-constraint front, the minimax plan and the minimum-distance plan |
+| 3. Intervention selection | `SelectionLayer` | implemented — `smart_building_optimization/selection.py`: the MILP, the ε-constraint front, the minimax plan and the minimum-distance plan; `smart_building_optimization/rolling.py` solves the full 25-year case in rolling blocks |
 | 4. Decision support | `DecisionSupportLayer` | next: rankings, trade-off plots, schedule, regret table and the dashboard (the plan CSVs exist) |
 | Verification | `VerificationLayer` | enumeration against the MILP is in `tests/test_selection.py`; the three baselines and the sensitivity sweep are still to come |
 
@@ -39,6 +39,7 @@ python -m pip install pytest            # development only
 python -m pytest -q
 python -m smart_building_optimization projection --out results/projection
 python -m smart_building_optimization select --periods 6 --grid-cost 2 --grid-risk 2
+python -m smart_building_optimization roll --objective cost --block 20 --lookahead 8
 python -m smart_building_optimization case-table --write docs/case-parameters.md
 ```
 
@@ -60,6 +61,20 @@ the grid and the time limit are therefore explicit arguments rather than
 defaults pretending otherwise.
 
 `results/` is not tracked.
+
+## Rolling horizon
+
+At the full 25-year horizon the direct programme cannot prove anything useful: a
+two-minute solve leaves a 76% gap, and even a single component over 100 periods
+only closes to about 44%. The weakness is inside each component's condition
+relaxation, not in the coupling, so decomposing by resource prices does not help
+(the check was run and failed).
+
+`roll` therefore solves the horizon in blocks: five years committed per block,
+two years of look-ahead solved but discarded, the next block re-solved from the
+condition the committed plan leaves behind. Each block's own gap is reported,
+and the assembled plan is scored once under the full horizon
+(`results/roll/plan.csv`, `blocks.csv`, `metrics.csv`).
 
 ## Sample data pack
 
