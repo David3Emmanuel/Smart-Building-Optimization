@@ -1,0 +1,7 @@
+component,component_class,zone,consequence_weight,service_life_years,weibull_beta,state_1_new,state_2_good,state_3_fair,state_4_failed,failure_cost_naira,comfort_critical,repair_restores_state
+roof,roof,envelope,1.0,30.0,3.0,0.05,0.65,0.3,0.0,15000000.0,no,2
+facade,facade,envelope,1.0,35.0,3.0,0.1,0.7,0.2,0.0,8000000.0,no,2
+windows,windows,lecture,0.8,25.0,4.0,0.05,0.55,0.4,0.0,5000000.0,yes,2
+hvac,hvac,lab,1.0,20.0,2.5,0.05,0.45,0.5,0.0,25000000.0,yes,2
+electrical,electrical,services,0.6,30.0,2.0,0.2,0.6,0.2,0.0,40000000.0,no,2
+plumbing,plumbing,lab,1.0,30.0,2.0,0.15,0.65,0.2,0.0,20000000.0,no,2

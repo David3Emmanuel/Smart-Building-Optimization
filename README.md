@@ -61,6 +61,21 @@ defaults pretending otherwise.
 
 `results/` is not tracked.
 
+## Sample data pack
+
+`python -m smart_building_optimization export-data --out exports/sample-data`
+writes the case as an input template: `sample-data.xlsx` (one sheet per data
+family, a data collection map and the provenance of every value), the same
+inputs as CSV, and a README for the recipient. It is the pack a client fills
+with sourced data; the **Collect** sheet names what to collect, the usual
+source, the unit and where it goes, and the **Derived output** sheet shows the
+matrices and service lives the model fits from the inputs.
+
+The pack is generated from `smart_building_optimization/case.py`, so it cannot
+drift from the code. Loading a returned pack back into the model is not
+automated yet: the CSV headers map one to one onto the fields of the case
+module.
+
 ## The case
 
 The case is synthetic: every value is tagged `chapter3` (fixed by the

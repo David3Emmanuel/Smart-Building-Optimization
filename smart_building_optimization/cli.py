@@ -18,6 +18,11 @@ Three subcommands:
     writing it to a file. The table is generated from
     :mod:`smart_building_optimization.case`, so the documented values and the
     code cannot drift.
+
+``export-data``
+    Writes the sample data pack: a workbook with one sheet per data family, the
+    same inputs as CSV, a data collection map and the provenance of every value.
+    It is the template the client fills with real data.
 """
 
 from __future__ import annotations
@@ -29,6 +34,8 @@ from pathlib import Path
 from typing import Iterable
 
 from .case import Case, default_case
+from .export import export_sample_data
+from .formatting import render_value as _render
 from .items import Projection
 from .layers import assemble_inventory, build_projection
 from .selection import (
@@ -47,22 +54,6 @@ from .selection import (
 
 ROOF = "roof"
 NONE = 0
-
-
-def _render(value: object) -> str:
-    if isinstance(value, bool):
-        return "yes" if value else "no"
-    if isinstance(value, float):
-        if value != 0.0 and abs(value) >= 1000.0:
-            return f"{value:,.0f}"
-        return f"{value:g}"
-    if isinstance(value, tuple):
-        return " / ".join(_render(item) for item in value)
-    if isinstance(value, frozenset):
-        return "Q" + ", Q".join(str(q) for q in sorted(value))
-    if isinstance(value, dict):
-        return "; ".join(f"{key}: {_render(item)}" for key, item in value.items())
-    return str(value)
 
 
 def format_case_table(case: Case) -> str:
@@ -466,8 +457,18 @@ def main(argv: list[str] | None = None) -> int:
     )
     table_parser.add_argument("--write", default=None, help="write the table to this file")
 
+    export_parser = subparsers.add_parser(
+        "export-data", help="write the sample data pack for sourcing real data"
+    )
+    export_parser.add_argument("--out", default="exports/sample-data")
+
     args = parser.parse_args(argv)
     case = default_case()
+
+    if args.command == "export-data":
+        for path in export_sample_data(Path(args.out)):
+            print(f"wrote {path}")
+        return 0
 
     if args.command == "case-table":
         table = format_case_table(case)

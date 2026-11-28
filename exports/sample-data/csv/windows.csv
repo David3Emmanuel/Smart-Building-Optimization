@@ -1,0 +1,25 @@
+component,action,allowed_quarters
+roof,none,all
+roof,minor,all
+roof,repair,"1, 4"
+roof,replace,"1, 4"
+facade,none,all
+facade,minor,all
+facade,repair,"1, 4"
+facade,replace,"1, 4"
+windows,none,all
+windows,minor,all
+windows,repair,all
+windows,replace,"1, 4"
+hvac,none,all
+hvac,minor,all
+hvac,repair,all
+hvac,replace,3
+electrical,none,all
+electrical,minor,all
+electrical,repair,all
+electrical,replace,all
+plumbing,none,all
+plumbing,minor,all
+plumbing,repair,all
+plumbing,replace,all

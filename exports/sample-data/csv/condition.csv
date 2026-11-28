@@ -1,0 +1,5 @@
+state,label,condition_score,failure_probability,comfort_value
+1,new,1.0,0.0,1.0
+2,good,0.6666666666666666,0.0,0.9
+3,fair,0.3333333333333333,0.15,0.6
+4,failed,0.0,1.0,0.2

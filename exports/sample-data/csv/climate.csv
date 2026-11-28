@@ -1,0 +1,19 @@
+component_class,scenario,factor,note
+roof,reference,1.0,held at the baseline: no climate-driven acceleration
+roof,moderate,1.04,1.0 is no acceleration; above 1 shortens service life
+roof,high,1.07,1.0 is no acceleration; above 1 shortens service life
+facade,reference,1.0,held at the baseline: no climate-driven acceleration
+facade,moderate,1.04,1.0 is no acceleration; above 1 shortens service life
+facade,high,1.07,1.0 is no acceleration; above 1 shortens service life
+windows,reference,1.0,held at the baseline: no climate-driven acceleration
+windows,moderate,1.04,1.0 is no acceleration; above 1 shortens service life
+windows,high,1.08,1.0 is no acceleration; above 1 shortens service life
+hvac,reference,1.0,held at the baseline: no climate-driven acceleration
+hvac,moderate,1.04,1.0 is no acceleration; above 1 shortens service life
+hvac,high,1.07,1.0 is no acceleration; above 1 shortens service life
+electrical,reference,1.0,held at the baseline: no climate-driven acceleration
+electrical,moderate,1.0,held at the baseline: no climate-driven acceleration
+electrical,high,1.0,held at the baseline: no climate-driven acceleration
+plumbing,reference,1.0,held at the baseline: no climate-driven acceleration
+plumbing,moderate,1.0,held at the baseline: no climate-driven acceleration
+plumbing,high,1.0,held at the baseline: no climate-driven acceleration

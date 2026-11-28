@@ -1,0 +1,24 @@
+Parameter group,What to collect,Typical source,Unit,Where it goes
+Components and zones,"Element list for the building, the floor area or quantity of each, and the space each serves","Asset register, BIM model, drawings","count, m2","Assets: component, component_class, zone"
+Consequence weights,"Criticality or service importance of each zone, from the owner's perspective","Stakeholder survey, facilities policy","index, 1.0 critical",Assets: consequence_weight
+Service life,"Expected replacement interval, or observed age at replacement","Manufacturer data, durability guidance, maintenance history",years,Assets: service_life_years
+Deterioration shape,Distribution of time to failure or replacement for the element class,"Replacement records, survival analysis",Weibull beta,Assets: weibull_beta
+Current condition,"Latest inspection rating per component, mapped to new, good, fair or failed","Condition survey, defect log, inspections",probability per state,Assets: state_1_new .. state_4_failed
+Intervention cost,"Unit rate or recent contract price for each action, escalated to the base year","Tenders, quotations, price guides","naira, base year stated",Interventions: cost_naira
+Labour,Crew hours or productivity per intervention,"Work orders, contractor schedules, productivity rates",hours,Interventions: labour_hours
+Materials,"Bill of quantities per intervention, grouped into the shared supply lines","BoQ, drawings, procurement records","m2, m, units","Interventions: material, material_quantity"
+Embodied carbon,"Emission factor per intervention, from the materials it consumes","Environmental product declarations, carbon factor inventories",kgCO2e,Interventions: embodied_kgCO2e
+Operational emissions,"Metered energy per system, by condition state where sub-metering allows","Utility bills, sub-meters, building management logs",kWh converted to kgCO2e,Condition: operational contribution per state
+Failure consequences,"Cost of a failure event: emergency repair, downtime, collateral damage","Incident reports, insurance claims, work orders",naira,Assets: failure_cost_naira
+Failure probability by state,Share of components in each condition state that have failed,"Failure logs, condition surveys, maintenance records","probability, 0 to 1",Condition: failure_probability
+Comfort values,Level-of-service score of each condition state for comfort-critical systems,"Facilities standards, occupant survey","index, 0 to 1",Condition: comfort_value
+Climate factors,Projected effect of each climate scenario on the service life of each class,"Downscaled climate projections, durability studies","multiplier, 1.0 = no effect",Climate: factor
+Budget,Maintenance or renewal budget available per quarter for the component set,"Finance records, operating budget",naira per quarter,"Resources, Period caps: budget_naira"
+Labour cap,Maintenance crew hours available per quarter,"Staffing plan, rosters, contractor availability",hours per quarter,"Resources, Period caps: labour_cap_hours"
+Material caps,Quarterly procurement or supply limit for each material line,"Procurement plan, supplier agreements",quantity per quarter,"Resources, Period caps: material_*"
+Zone capacity,How many interventions a zone can absorb in one quarter without disruption,Operations and facilities judgement,count per quarter,"Resources, Period caps: zone_cap"
+Access windows,"Quarters in which each action is physically possible: academic calendar, rainy season, plant shutdowns, access restrictions","Academic calendar, maintenance plan, facilities constraints",quarter numbers 1 to 4,Windows: allowed_quarters
+Policy floors,"Minimum acceptable condition, maximum tolerated failure probability, and minimum comfort service level","Owner policy, national standards, insurer requirements","index, 0 to 1","Resources: condition_floor, failure_cap, comfort_floor"
+Discount rate,"Client's real discount rate, converted to a quarterly factor","Finance policy, treasury guidance",factor per quarter,Resources: discount_factor
+Routine maintenance effect,"How much routine servicing slows deterioration, from trials or judgement","Maintenance trials, expert judgement","multiplier, 0 to 1",Resources: minor_deterioration_factor
+Grid factor,Carbon intensity of the electricity the building uses,"Utility disclosure, grid operator data",kgCO2e per kWh,Resources: grid_factor
