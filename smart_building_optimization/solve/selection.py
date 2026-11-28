@@ -90,6 +90,7 @@ class SolveOptions:
     time_limit: float | None = None
     gap_rel: float | None = None
     warm_start: bool = False
+    heuristic_effort: float | None = None
     msg: bool = False
 
 
@@ -286,7 +287,20 @@ def simulate(
 
 
 class Programme:
-    """One mixed-integer programme over a horizon and a set of scenarios."""
+    """One mixed-integer programme over a horizon and a set of scenarios.
+
+    The model is kept as small as the formulation allows, because the solve
+    dominates the runtime:
+
+    * do-nothing is the complement of the other actions, so it carries no binary
+      of its own — three binaries per component and period instead of four, with
+      the same feasible set;
+    * the ``w`` auxiliaries serve only the two non-improvement actions, since an
+      improving action maps all mass to its restored state;
+    * floor slacks exist only in soft mode, where the minimax uses them, and the
+      cost and risk envelopes only when the caller asks for them, which is only
+      the epsilon-constraint front.
+    """
 
     def __init__(
         self,
@@ -297,6 +311,7 @@ class Programme:
         periods: int | None = None,
         weights: Weights = Weights(),
         floor_mode: str = "hard",
+        envelope: bool = False,
     ) -> None:
         if floor_mode not in ("hard", "soft"):
             raise ValueError("floor_mode must be hard or soft")
@@ -308,6 +323,7 @@ class Programme:
         self.periods = periods or self.parameters.periods
         self.weights = weights
         self.floor_mode = floor_mode
+        self.envelope = envelope
         self.initial = inventory.initial_state.probability
         self.problem = pulp.LpProblem("maintenance", pulp.LpMinimize)
 
@@ -325,8 +341,11 @@ class Programme:
         components, actions, states = p.components, p.actions, p.states
         periods = self.periods
 
+        # Do-nothing is the complement of the other actions, so it carries no
+        # binary of its own: one fewer per component and period, and the same
+        # feasible set.
         for i in range(components):
-            for a in range(actions):
+            for a in range(1, actions):
                 for t in range(periods):
                     upper = 1 if (not self.weights.windows or p.allowed[i, a, t]) else 0
                     self.y[i, a, t] = self.problem.add_variable(
@@ -335,7 +354,7 @@ class Programme:
         for i in range(components):
             for t in range(periods):
                 self.problem.addConstraint(
-                    pulp.lpSum(self.y[i, a, t] for a in range(actions)) == 1,
+                    pulp.lpSum(self.y[i, a, t] for a in range(1, actions)) <= 1,
                     name=f"one_action_{i}_{t}",
                 )
 
@@ -345,7 +364,7 @@ class Programme:
                     pulp.lpSum(
                         float(p.cost[i, a]) * self.y[i, a, t]
                         for i in range(components)
-                        for a in range(actions)
+                        for a in range(1, actions)
                     )
                     <= float(p.budget[t]),
                     name=f"budget_{t}",
@@ -356,7 +375,7 @@ class Programme:
                     pulp.lpSum(
                         float(p.labour_hours[i, a]) * self.y[i, a, t]
                         for i in range(components)
-                        for a in range(actions)
+                        for a in range(1, actions)
                     )
                     <= float(p.labour_cap[t]),
                     name=f"labour_{t}",
@@ -368,7 +387,7 @@ class Programme:
                         pulp.lpSum(
                             float(p.material_quantity[i, a, b]) * self.y[i, a, t]
                             for i in range(components)
-                            for a in range(actions)
+                            for a in range(1, actions)
                         )
                         <= float(p.material_cap[b, t]),
                         name=f"material_{b}_{t}",
@@ -422,14 +441,23 @@ class Programme:
                             <= source,
                             name=f"wsum_{s}_{i}_{t}_{k}",
                         )
-                    for a in (NONE, MINOR):
-                        self.problem.addConstraint(
-                            pulp.lpSum(
-                                self.w[s, i, a, t, k] for k in range(states)
-                            )
-                            <= self.y[i, a, t],
-                            name=f"wlink_{s}_{i}_{a}_{t}",
+                    self.problem.addConstraint(
+                        pulp.lpSum(
+                            self.w[s, i, MINOR, t, k] for k in range(states)
                         )
+                        <= self.y[i, MINOR, t],
+                        name=f"wlink_{s}_{i}_minor_{t}",
+                    )
+                    # w for do-nothing is bounded by its complement: the binary
+                    # sum plus the do-nothing mass cannot exceed one.
+                    self.problem.addConstraint(
+                        pulp.lpSum(
+                            self.w[s, i, NONE, t, k] for k in range(states)
+                        )
+                        + pulp.lpSum(self.y[i, a, t] for a in range(1, actions))
+                        <= 1,
+                        name=f"wlink_{s}_{i}_none_{t}",
+                    )
                     improving = [
                         a
                         for a in range(actions)
@@ -481,9 +509,6 @@ class Programme:
                             name=f"cap_{s}_{i}_{t}",
                         )
                     if self.weights.condition_floor:
-                        self.slack_condition[s, i, t] = self.problem.add_variable(
-                            f"sc_{s}_{i}_{t}", 0, 1
-                        )
                         body = pulp.lpSum(
                             float(score[k]) * self.pi[s, i, t, k]
                             for k in range(states)
@@ -494,15 +519,15 @@ class Programme:
                                 name=f"floor_{s}_{i}_{t}",
                             )
                         else:
+                            self.slack_condition[s, i, t] = self.problem.add_variable(
+                                f"sc_{s}_{i}_{t}", 0, 1
+                            )
                             self.problem.addConstraint(
                                 body + self.slack_condition[s, i, t]
                                 >= float(p.condition_floor),
                                 name=f"floor_{s}_{i}_{t}",
                             )
                     if self.weights.comfort and p.comfort_critical[i]:
-                        self.slack_comfort[s, i, t] = self.problem.add_variable(
-                            f"sf_{s}_{i}_{t}", 0, 1
-                        )
                         body = pulp.lpSum(
                             float(p.comfort_value[i, k]) * self.pi[s, i, t, k]
                             for k in range(states)
@@ -513,17 +538,24 @@ class Programme:
                                 name=f"comfort_{s}_{i}_{t}",
                             )
                         else:
+                            self.slack_comfort[s, i, t] = self.problem.add_variable(
+                                f"sf_{s}_{i}_{t}", 0, 1
+                            )
                             self.problem.addConstraint(
                                 body + self.slack_comfort[s, i, t]
                                 >= float(p.comfort_floor),
                                 name=f"comfort_{s}_{i}_{t}",
                             )
 
-        self.cost_bound = self.problem.add_variable("cost_bound", 0, BIG_COST)
-        self.risk_bound = {
-            s: self.problem.add_variable(f"risk_bound_{s}", 0, BIG_RISK)
-            for s in self.scenarios
-        }
+        if self.envelope:
+            self.cost_bound = self.problem.add_variable("cost_bound", 0, BIG_COST)
+            self.risk_bound = {
+                s: self.problem.add_variable(f"risk_bound_{s}", 0, BIG_RISK)
+                for s in self.scenarios
+            }
+        else:
+            self.cost_bound = None
+            self.risk_bound = {}
         self.z = self.problem.add_variable("z", 0, 1e6)
 
     def _build_expressions(self) -> None:
@@ -535,15 +567,18 @@ class Programme:
             float(p.discount_factor**t) * float(p.cost[i, a]) * self.y[i, a, t]
             for t in range(periods)
             for i in range(components)
-            for a in range(actions)
+            for a in range(1, actions)
         )
         self.embodied = pulp.lpSum(
             float(p.embodied_emissions[i, a]) * self.y[i, a, t]
             for t in range(periods)
             for i in range(components)
-            for a in range(actions)
+            for a in range(1, actions)
         )
-        self.problem.addConstraint(self.cost <= self.cost_bound, name="cost_envelope")
+        if self.envelope:
+            self.problem.addConstraint(
+                self.cost <= self.cost_bound, name="cost_envelope"
+            )
 
         self.risk: dict[int, pulp.LpAffineExpression] = {}
         self.operational: dict[int, pulp.LpAffineExpression] = {}
@@ -563,9 +598,10 @@ class Programme:
                 for i in range(components)
                 for k in range(p.states)
             )
-            self.problem.addConstraint(
-                self.risk[s] <= self.risk_bound[s], name=f"risk_envelope_{s}"
-            )
+            if self.envelope:
+                self.problem.addConstraint(
+                    self.risk[s] <= self.risk_bound[s], name=f"risk_envelope_{s}"
+                )
             self.failure[s] = pulp.lpSum(
                 float(p.consequence_weight[i])
                 * float(p.failure_cost[i])
@@ -595,19 +631,27 @@ class Programme:
         self.problem.setObjective(expression)
 
     def bound_cost(self, value: float) -> None:
+        if self.cost_bound is None:
+            raise RuntimeError("the programme was built without envelope bounds")
         self.cost_bound.lowBound = 0.0
         self.cost_bound.upBound = max(0.0, float(value))
 
     def bound_risk(self, scenario: int, value: float) -> None:
+        if scenario not in self.risk_bound:
+            raise RuntimeError("the programme was built without envelope bounds")
         self.risk_bound[scenario].lowBound = 0.0
         self.risk_bound[scenario].upBound = max(0.0, float(value))
 
     def solve(self, options: SolveOptions = SolveOptions()) -> SolveOutcome:
+        extra: dict[str, float] = {}
+        if options.heuristic_effort is not None:
+            extra["mip_heuristic_effort"] = float(options.heuristic_effort)
         solver = pulp.HiGHS(
             msg=options.msg,
             timeLimit=options.time_limit,
             gapRel=options.gap_rel,
             warmStart=options.warm_start,
+            **extra,
         )
         stats = self.problem.solve(solver)
         optimal = stats.status == pulp.LpSolveStatus.Optimal
@@ -628,16 +672,12 @@ class Programme:
         )
 
     def _decision(self) -> np.ndarray:
-        decision = np.full((self.parameters.components, self.periods), -1, dtype=int)
+        decision = np.zeros((self.parameters.components, self.periods), dtype=int)
         for key, var in self.y.items():
             i, a, t = key
             value = var.value()
             if value is not None and value > 0.5:
                 decision[i, t] = a
-        if np.any(decision < 0):
-            raise RuntimeError(
-                "the solution did not assign one action per component and period"
-            )
         return decision
 
 
@@ -654,13 +694,16 @@ def anchors(
     """Per scenario, the value of each objective minimised under the hard constraints."""
     values: dict[tuple[int, str], float] = {}
     for s in scenarios:
+        # The ideal point is the hard-constrained minimum, so the floors are not
+        # carried here at all: keeping them as free slacks would only add
+        # variables and constraints.
         programme = Programme(
             inventory,
             projection,
             scenarios=(s,),
             periods=periods,
-            weights=weights,
-            floor_mode="soft",
+            weights=replace(weights, condition_floor=False, comfort=False),
+            floor_mode="hard",
         )
         for name in OBJECTIVES:
             expression = {
@@ -729,6 +772,7 @@ def front(
         periods=periods,
         weights=weights,
         floor_mode="hard",
+        envelope=True,
     )
     period_count = programme.periods
     components = programme.parameters.components
