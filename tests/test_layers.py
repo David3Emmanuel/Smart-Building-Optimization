@@ -42,12 +42,12 @@ def test_the_nine_constraints_have_their_parameters(inventory):
     # Layer 3 will build nine constraints; each needs its data present and shaped.
     params = inventory.parameters
     assert params.restored_state.tolist() == [
-        [-1, -1, 2, 0],
-        [-1, -1, 2, 0],
-        [-1, -1, 2, 0],
-        [-1, -1, 2, 0],
-        [-1, -1, 2, 0],
-        [-1, -1, 2, 0],
+        [-1, -1, 1, 0],
+        [-1, -1, 1, 0],
+        [-1, -1, 1, 0],
+        [-1, -1, 1, 0],
+        [-1, -1, 1, 0],
+        [-1, -1, 1, 0],
     ]
     assert np.all(params.budget > 0.0) and params.budget.shape == (100,)
     assert np.all(params.labour_cap > 0.0) and params.labour_cap.shape == (100,)
@@ -57,7 +57,7 @@ def test_the_nine_constraints_have_their_parameters(inventory):
     assert 0.0 < params.condition_floor <= 1.0
     assert 0.0 < params.comfort_floor <= 1.0
     assert 0.0 < params.discount_factor <= 1.0
-    assert params.zone.tolist() == [1, 1, 1, 0, 2, 0]  # lab 0, lecture 1, services 2
+    assert params.zone.tolist() == [0, 0, 2, 1, 3, 1]  # envelope, lab, lecture, services
 
 
 def test_action_costs_and_hours_follow_the_shares(inventory, case):

@@ -1,0 +1,240 @@
+"""Tests for Layer 3: propagation, the programme, the front and the robust plan.
+
+The exactness test follows Section 3.7.1: a small instance is solved by
+enumeration and the objective vector is compared with the MILP's, not a single
+number.
+"""
+
+from __future__ import annotations
+
+from dataclasses import replace
+
+import numpy as np
+import pytest
+
+from smart_building_optimization.case import HVAC, ROOF, WINDOWS, default_case
+from smart_building_optimization.layers import assemble_inventory, build_projection
+from smart_building_optimization.selection import (
+    NONE,
+    REPAIR,
+    REPLACE,
+    Front,
+    InfeasibleInstance,
+    PlanRecord,
+    Programme,
+    SolveOptions,
+    anchors,
+    enumerate_decisions,
+    front,
+    minimum_distance_plan,
+    minimax_plan,
+    simulate,
+)
+
+
+def tiny_case(components=(ROOF, WINDOWS), periods=2):
+    cleared = tuple(replace(component, windows={}) for component in components)
+    return default_case().with_changes(components=cleared, periods=periods)
+
+
+def build(case):
+    inventory = assemble_inventory(case)
+    return inventory, build_projection(inventory, case)
+
+
+def plan_feasible(simulation, parameters, scenario: int, periods: int) -> bool:
+    if simulation.window_breaches or simulation.cap_breaches:
+        return False
+    if np.any(simulation.condition_shortfall[scenario] > 1e-9):
+        return False
+    if np.any(simulation.comfort_shortfall[scenario] > 1e-9):
+        return False
+    if np.any(simulation.budget_used > parameters.budget[:periods] + 1e-6):
+        return False
+    if np.any(simulation.labour_used > parameters.labour_cap[:periods] + 1e-6):
+        return False
+    if np.any(simulation.material_used > parameters.material_cap[:, :periods] + 1e-6):
+        return False
+    if np.any(simulation.zone_used > parameters.zone_cap[:periods] + 1e-9):
+        return False
+    return True
+
+
+def test_simulation_metrics_are_hand_checkable():
+    case = tiny_case(components=(ROOF,), periods=1)
+    inventory, projection = build(case)
+    params = inventory.parameters
+    decision = np.zeros((1, 1), dtype=int)
+    simulation = simulate(inventory, projection, decision)
+
+    initial = np.array(case.components[0].initial_state)
+    after = initial @ projection.matrices.scaled[0, 0, NONE]
+    expected_risk = params.consequence_weight[0] * float(
+        after @ params.failure_probability[0]
+    )
+    expected_carbon = float(after @ params.operational_emissions[0])
+    assert simulation.cost == 0.0
+    assert simulation.risk[0] == pytest.approx(expected_risk)
+    assert simulation.carbon[0] == pytest.approx(expected_carbon)
+    assert simulation.distribution[0, 1, 0] == pytest.approx(after)
+
+
+def test_the_milp_propagation_matches_the_simulation():
+    case = tiny_case(periods=2)
+    inventory, projection = build(case)
+    programme = Programme(inventory, projection, scenarios=(0,), periods=2)
+    programme.set_objective(programme.cost)
+    outcome = programme.solve(SolveOptions())
+    assert outcome.optimal
+    for i in range(programme.parameters.components):
+        for t in range(1, 3):
+            model = np.array([programme.pi[0, i, t, k].value() for k in range(4)])
+            simulated = outcome.simulation.distribution[0, t, i]
+            assert np.allclose(model, simulated, atol=1e-7)
+
+
+def test_enumeration_reproduces_the_milp_objective_vector():
+    # Section 3.7.1: two components, two periods, all four states.
+    case = tiny_case(periods=2)
+    inventory, projection = build(case)
+    params = inventory.parameters
+    periods = 2
+
+    enumerated = []
+    for decision in enumerate_decisions(params.components, periods, params.actions):
+        simulation = simulate(inventory, projection, decision)
+        if plan_feasible(simulation, params, 0, periods):
+            enumerated.append(
+                (simulation.cost, simulation.risk[0], simulation.carbon[0])
+            )
+    assert enumerated, "the enumeration found no feasible plan"
+    expected = {
+        "cost": min(entry[0] for entry in enumerated),
+        "risk": min(entry[1] for entry in enumerated),
+        "carbon": min(entry[2] for entry in enumerated),
+    }
+
+    programme = Programme(inventory, projection, scenarios=(0,), periods=periods)
+    for name in ("cost", "risk", "carbon"):
+        expression = {
+            "cost": programme.cost,
+            "risk": programme.risk[0],
+            "carbon": programme.carbon[0],
+        }[name]
+        programme.set_objective(expression)
+        outcome = programme.solve(SolveOptions())
+        assert outcome.optimal
+        value = {
+            "cost": outcome.simulation.cost,
+            "risk": outcome.simulation.risk[0],
+            "carbon": outcome.simulation.carbon[0],
+        }[name]
+        assert value == pytest.approx(expected[name], rel=1e-6, abs=1e-6), name
+
+
+def test_windows_are_enforced_by_the_programme():
+    case = default_case().with_changes(components=(HVAC,), periods=4)
+    inventory, projection = build(case)
+    programme = Programme(inventory, projection, scenarios=(0,), periods=4)
+    programme.set_objective(programme.cost)
+    outcome = programme.solve(SolveOptions())
+    assert outcome.optimal
+    allowed_replace = [t for t in range(4) if inventory.parameters.allowed[0, REPLACE, t]]
+    assert allowed_replace == [2]  # Q3 only
+    for t in range(4):
+        if t not in allowed_replace:
+            assert outcome.decision[0, t] != REPLACE
+
+
+def test_an_infeasible_cap_is_reported_and_not_relaxed():
+    # A failed component with every improving action blocked: the cap cannot be
+    # met in the first period, and the programme must report it (Section 3.4.6).
+    blocked = replace(
+        HVAC,
+        initial_state=(0.0, 0.0, 0.0, 1.0),
+        windows={"repair": frozenset(), "replace": frozenset()},
+    )
+    case = default_case().with_changes(components=(blocked,), periods=2)
+    inventory, projection = build(case)
+    programme = Programme(inventory, projection, scenarios=(0,), periods=2)
+    programme.set_objective(programme.cost)
+    outcome = programme.solve(SolveOptions())
+    assert not outcome.has_solution
+    with pytest.raises(InfeasibleInstance):
+        front(inventory, projection, 0, n_cost=1, n_risk=1)
+
+
+def test_front_bounds_and_non_dominance():
+    case = tiny_case(periods=3)
+    inventory, projection = build(case)
+    result = front(inventory, projection, 0, n_cost=2, n_risk=2)
+    assert result.plans
+    assert result.feasible_solves >= 1
+    for plan in result.plans:
+        assert result.cost_low - 1e-6 <= plan.cost <= result.cost_high + 1e-6
+        assert 0.0 <= plan.risk <= result.risk_high + 1e-9
+    for plan in result.plans:
+        for other in result.plans:
+            if other is plan:
+                continue
+            dominates = (
+                other.cost <= plan.cost + 1e-6
+                and other.risk <= plan.risk + 1e-9
+                and other.carbon <= plan.carbon + 1e-6
+                and (
+                    other.cost < plan.cost - 1e-6
+                    or other.risk < plan.risk - 1e-9
+                    or other.carbon < plan.carbon - 1e-6
+                )
+            )
+            assert not dominates
+
+
+def test_anchors_are_no_worse_than_the_front():
+    case = tiny_case(periods=3)
+    inventory, projection = build(case)
+    result = front(inventory, projection, 0, n_cost=2, n_risk=2)
+    ideal = anchors(inventory, projection, (0,))
+    assert ideal[(0, "cost")] <= result.cost_low + 1e-6
+    assert ideal[(0, "risk")] <= min(plan.risk for plan in result.plans) + 1e-9
+
+
+def test_minimax_z_is_the_maximum_regret():
+    case = tiny_case(periods=2)
+    # Two projection scenarios, both constrained; the front of each gives the nadir.
+    inventory, projection = build(case)
+    scenarios = (1, 2)
+    ideal = anchors(inventory, projection, scenarios)
+    fronts = {
+        s: front(inventory, projection, s, n_cost=2, n_risk=2) for s in scenarios
+    }
+    nadir = {}
+    for s in scenarios:
+        for name in ("cost", "risk", "carbon"):
+            nadir[(s, name)] = fronts[s].nadir()[name]
+
+    robust = minimax_plan(inventory, projection, ideal, nadir, scenarios)
+    assert robust.regrets
+    assert robust.z == pytest.approx(max(robust.regrets.values()), abs=1e-6)
+    for regret in robust.regrets.values():
+        assert regret <= robust.z + 1e-6
+
+
+def test_minimum_distance_plan_is_the_nearest_to_the_ideal():
+    plans = [
+        PlanRecord(decision=np.array([[0]]), cost=10.0, risk=1.0, carbon=100.0),
+        PlanRecord(decision=np.array([[1]]), cost=20.0, risk=0.5, carbon=120.0),
+        PlanRecord(decision=np.array([[2]]), cost=40.0, risk=0.1, carbon=160.0),
+    ]
+    result = Front(
+        scenario=0,
+        plans=plans,
+        cost_low=10.0,
+        cost_high=40.0,
+        risk_high=1.0,
+        solves=3,
+        feasible_solves=3,
+    )
+    chosen = minimum_distance_plan(result)
+    assert chosen.decision.tolist() == [[1]]
+

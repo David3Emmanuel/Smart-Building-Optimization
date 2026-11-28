@@ -102,9 +102,15 @@ def test_windows_block_exactly_the_stated_quarters(case):
     assert not allowed[roof, 3, 1]
     assert not allowed[roof, 3, 2]
     assert allowed[roof, 3, 3]
-    # HVAC plant can only be shut down in Q3 (long vacation).
+    # HVAC plant replacement needs the long vacation (Q3), but a major repair is
+    # a unit-level service and is admissible in any quarter.
     assert not allowed[hvac, 3, 0]
     assert allowed[hvac, 3, 2]
+    assert allowed[hvac, 2, 0]
+    # Windows and HVAC can be repaired in any quarter; roof and facade work waits
+    # for the dry season.
+    assert allowed[[2, 3], 2, 1].all()
+    assert not allowed[[0, 1], 2, 1].any()
     # Electrical work is unrestricted.
     assert allowed[electrical, 3].all()
     # Minor maintenance is never blocked.

@@ -114,6 +114,7 @@ def assemble_inventory(case: Case) -> Inventory:
         operational_emissions=operational,
         comfort_value=np.tile(np.asarray(case.comfort_values), (components, 1)),
         comfort_critical=np.array([c.comfort_critical for c in case.components]),
+        failure_cost=np.array([c.failure_cost for c in case.components]),
         material_cap=np.tile(
             np.array([case.material_caps[m] for m in case.materials])[:, None], (1, periods)
         ),

@@ -14,9 +14,9 @@ specification is [`Methodology.md`](Methodology.md).
 |---|---|---|
 | 1. Inventory and parameters | `InventoryLayer` | implemented — `smart_building_optimization/layers.py::assemble_inventory` |
 | 2. Condition projection | `ProjectionLayer` | implemented — `smart_building_optimization/layers.py::build_projection` |
-| 3. Intervention selection | `SelectionLayer` | next: the MILP, the ε-constraint front and the minimax plan |
-| 4. Decision support | `DecisionSupportLayer` | later: rankings, plots, schedule, regret table, dashboard |
-| Verification | `VerificationLayer` | projection side only: service-life and factor responses are reported; enumeration and the baselines wait for layer 3 |
+| 3. Intervention selection | `SelectionLayer` | implemented — `smart_building_optimization/selection.py`: the MILP, the ε-constraint front, the minimax plan and the minimum-distance plan |
+| 4. Decision support | `DecisionSupportLayer` | next: rankings, trade-off plots, schedule, regret table and the dashboard (the plan CSVs exist) |
+| Verification | `VerificationLayer` | enumeration against the MILP is in `tests/test_selection.py`; the three baselines and the sensitivity sweep are still to come |
 
 ## Layout
 
@@ -26,9 +26,10 @@ specification is [`Methodology.md`](Methodology.md).
 | `smart_building_optimization/case.py` | the Lagos faculty block: components, costs, labour, material, windows, caps, and the provenance of every value |
 | `smart_building_optimization/degradation.py` | the Weibull-to-TPM fit, the climate factor and its two bounds, improving and routine-maintenance matrices, the Markov step |
 | `smart_building_optimization/layers.py` | Layer 1 (`assemble_inventory`) and Layer 2 (`build_projection`) |
-| `smart_building_optimization/cli.py` | `python -m smart_building_optimization projection` and `... case-table` |
+| `smart_building_optimization/selection.py` | Layer 3: `simulate`, `Programme`, `anchors`, `front`, `minimax_plan`, `minimum_distance_plan` |
+| `smart_building_optimization/cli.py` | `python -m smart_building_optimization projection`, `select` and `case-table` |
 | `docs/case-parameters.md` | generated parameter table — do not edit by hand |
-| `tests/` | pytest suite for the fit, the case and the projection |
+| `tests/` | pytest suite for the fit, the case, the projection, the programme and the front |
 
 ## Use
 
@@ -37,6 +38,7 @@ python -m pip install -r requirements.txt
 python -m pip install pytest            # development only
 python -m pytest -q
 python -m smart_building_optimization projection --out results/projection
+python -m smart_building_optimization select --periods 6 --grid-cost 2 --grid-risk 2
 python -m smart_building_optimization case-table --write docs/case-parameters.md
 ```
 
@@ -44,7 +46,20 @@ python -m smart_building_optimization case-table --write docs/case-parameters.md
 table under each scenario, the climate factors with their bounds, and the
 failure and comfort vectors, and writes four CSVs to `results/projection/`:
 the baseline matrices, the scaled matrices, the scenario factors and the
-service lives. `results/` is not tracked.
+service lives.
+
+`select` generates the ε-constraint front of each requested scenario, the
+minimax robust plan and the minimum-distance plan, and writes the fronts, the
+two plans and the regret table to `results/selection/`. Subproblems are bounded
+by `--time-limit` and `--gap`; a plan the solver could not prove optimal is
+counted as unproven in the report rather than silently accepted. A full
+100-period, 20 × 20 front is a long run: at six periods the demonstration above
+takes about 90 s and every subproblem is proved optimal, while the same
+subproblem at 100 periods does not close its gap within a minute. The horizon,
+the grid and the time limit are therefore explicit arguments rather than
+defaults pretending otherwise.
+
+`results/` is not tracked.
 
 ## The case
 

@@ -16,7 +16,7 @@ assumptions of the case, none measured (Section 3.6).
 | `actions` | none / minor / repair / replace | chapter3 | Chapter 3 §3.4.1: do nothing, minor, repair, replace |
 | `materials` | fabric / mechanical / cable / pipe | assumed | four shared supply lines the interventions draw on |
 | `scenarios` | reference / moderate / high | chapter3 | Chapter 4: reference, moderate and high |
-| `zone_weights` | lecture: 0.8; lab: 1; services: 0.6 | assumed | space-based weighting following [6]; weights assumed |
+| `zone_weights` | envelope: 1; lecture: 0.8; lab: 1; services: 0.6 | assumed | space-based weighting following [6]; weights assumed |
 | `failure_probability` | 0 / 0 / 0.15 / 1 | chapter3 | Chapter 3 §3.6: phi = (0, 0, 0.15, 1.00) |
 | `comfort_values` | 1 / 0.9 / 0.6 / 0.2 | chapter3 | Chapter 3 §3.6: kappa = (1.00, 0.90, 0.60, 0.20) |
 | `climate_factors` | roof: reference: 1; moderate: 1.04; high: 1.07; facade: reference: 1; moderate: 1.04; high: 1.07; windows: reference: 1; moderate: 1.04; high: 1.08; hvac: reference: 1; moderate: 1.04; high: 1.07; electrical: reference: 1; moderate: 1; high: 1; plumbing: reference: 1; moderate: 1; high: 1 | chapter3 | Chapter 3 §3.3.3 and Table 3-4 |
@@ -37,7 +37,7 @@ assumptions of the case, none measured (Section 3.6).
 |---|---|---|---|---|
 | roof | `beta` | 3 | assumed | Weibull shape reflecting the wear-out of the element class |
 | roof | `comfort_critical` | no | chapter3 | Chapter 3 §3.4.3: comfort covers HVAC plant and windows |
-| roof | `consequence_weight` | 0.8 | assumed | space weight of the served zone, following [6] |
+| roof | `consequence_weight` | 1 | assumed | space weight of the served zone, following [6] |
 | roof | `failure_cost` | 15,000,000 | assumed | consequence cost of a failed component, facility-management data |
 | roof | `initial_state` | 0.05 / 0.65 / 0.3 / 0 | assumed | mid-life condition survey of an ageing block |
 | roof | `life_years` | 30 | chapter3 | Chapter 3 §3.6: roof baseline service life is 30 y |
@@ -50,17 +50,17 @@ assumptions of the case, none measured (Section 3.6).
 | roof | `repair_embodied_share` | 0.3 | assumed | share of embodied emissions a major repair carries |
 | roof | `repair_hours_share` | 0.4 | assumed | share of replacement hours a major repair consumes |
 | roof | `repair_quantity_share` | 0.25 | assumed | share of replacement material a major repair consumes |
-| roof | `repair_restored_state` | 2 | chapter3 | Chapter 3 §3.6: repair returns to a named state |
+| roof | `repair_restored_state` | 1 | chapter3 | Chapter 3 §3.6: repair returns the component to the good state, index 1 |
 | roof | `repair_share` | 0.25 | assumed | major repair as a share of replacement cost |
 | roof | `replacement_cost` | 49,500,000 | assumed | published unit rate for the class, escalated to 2026 naira |
 | roof | `replacement_embodied` | 33,000 | assumed | embodied emissions from a published factor set |
 | roof | `replacement_hours` | 2,400 | assumed | crew-hours for the intervention, from productivity rates |
 | roof | `replacement_quantity` | 1,100 | assumed | bill-of-quantity estimate for the intervention |
 | roof | `windows` | repair: Q1, Q4; replace: Q1, Q4 | assumed | building operation: rainy season, vacations, access restrictions |
-| roof | `zone` | lecture | assumed | space the component serves, from the faculty-block layout |
+| roof | `zone` | envelope | assumed | space the component serves, from the faculty-block layout |
 | facade | `beta` | 3 | assumed | Weibull shape reflecting the wear-out of the element class |
 | facade | `comfort_critical` | no | chapter3 | Chapter 3 §3.4.3: comfort covers HVAC plant and windows |
-| facade | `consequence_weight` | 0.8 | assumed | space weight of the served zone, following [6] |
+| facade | `consequence_weight` | 1 | assumed | space weight of the served zone, following [6] |
 | facade | `failure_cost` | 8,000,000 | assumed | consequence cost of a failed component, facility-management data |
 | facade | `initial_state` | 0.1 / 0.7 / 0.2 / 0 | assumed | mid-life condition survey of an ageing block |
 | facade | `life_years` | 35 | assumed | published service-life range for the element class |
@@ -73,14 +73,14 @@ assumptions of the case, none measured (Section 3.6).
 | facade | `repair_embodied_share` | 0.3 | assumed | share of embodied emissions a major repair carries |
 | facade | `repair_hours_share` | 0.4 | assumed | share of replacement hours a major repair consumes |
 | facade | `repair_quantity_share` | 0.25 | assumed | share of replacement material a major repair consumes |
-| facade | `repair_restored_state` | 2 | chapter3 | Chapter 3 §3.6: repair returns to a named state |
+| facade | `repair_restored_state` | 1 | chapter3 | Chapter 3 §3.6: repair returns the component to the good state, index 1 |
 | facade | `repair_share` | 0.25 | assumed | major repair as a share of replacement cost |
 | facade | `replacement_cost` | 35,500,000 | assumed | published unit rate for the class, escalated to 2026 naira |
 | facade | `replacement_embodied` | 35,500 | assumed | embodied emissions from a published factor set |
 | facade | `replacement_hours` | 1,600 | assumed | crew-hours for the intervention, from productivity rates |
 | facade | `replacement_quantity` | 1,420 | assumed | bill-of-quantity estimate for the intervention |
 | facade | `windows` | repair: Q1, Q4; replace: Q1, Q4 | assumed | building operation: rainy season, vacations, access restrictions |
-| facade | `zone` | lecture | assumed | space the component serves, from the faculty-block layout |
+| facade | `zone` | envelope | assumed | space the component serves, from the faculty-block layout |
 | windows | `beta` | 4 | assumed | Weibull shape reflecting the wear-out of the element class |
 | windows | `comfort_critical` | yes | chapter3 | Chapter 3 §3.4.3: comfort covers HVAC plant and windows |
 | windows | `consequence_weight` | 0.8 | assumed | space weight of the served zone, following [6] |
@@ -96,13 +96,13 @@ assumptions of the case, none measured (Section 3.6).
 | windows | `repair_embodied_share` | 0.3 | assumed | share of embodied emissions a major repair carries |
 | windows | `repair_hours_share` | 0.4 | assumed | share of replacement hours a major repair consumes |
 | windows | `repair_quantity_share` | 0.25 | assumed | share of replacement material a major repair consumes |
-| windows | `repair_restored_state` | 2 | chapter3 | Chapter 3 §3.6: repair returns to a named state |
+| windows | `repair_restored_state` | 1 | chapter3 | Chapter 3 §3.6: repair returns the component to the good state, index 1 |
 | windows | `repair_share` | 0.25 | assumed | major repair as a share of replacement cost |
 | windows | `replacement_cost` | 34,000,000 | assumed | published unit rate for the class, escalated to 2026 naira |
 | windows | `replacement_embodied` | 48,000 | assumed | embodied emissions from a published factor set |
 | windows | `replacement_hours` | 1,200 | assumed | crew-hours for the intervention, from productivity rates |
 | windows | `replacement_quantity` | 400 | assumed | bill-of-quantity estimate for the intervention |
-| windows | `windows` | repair: Q1, Q4; replace: Q1, Q4 | assumed | building operation: rainy season, vacations, access restrictions |
+| windows | `windows` | replace: Q1, Q4 | assumed | building operation: rainy season, vacations, access restrictions |
 | windows | `zone` | lecture | assumed | space the component serves, from the faculty-block layout |
 | hvac | `beta` | 2.5 | assumed | Weibull shape reflecting the wear-out of the element class |
 | hvac | `comfort_critical` | yes | chapter3 | Chapter 3 §3.4.3: comfort covers HVAC plant and windows |
@@ -119,13 +119,13 @@ assumptions of the case, none measured (Section 3.6).
 | hvac | `repair_embodied_share` | 0.3 | assumed | share of embodied emissions a major repair carries |
 | hvac | `repair_hours_share` | 0.4 | assumed | share of replacement hours a major repair consumes |
 | hvac | `repair_quantity_share` | 0.25 | assumed | share of replacement material a major repair consumes |
-| hvac | `repair_restored_state` | 2 | chapter3 | Chapter 3 §3.6: repair returns to a named state |
+| hvac | `repair_restored_state` | 1 | chapter3 | Chapter 3 §3.6: repair returns the component to the good state, index 1 |
 | hvac | `repair_share` | 0.25 | assumed | major repair as a share of replacement cost |
 | hvac | `replacement_cost` | 96,000,000 | assumed | published unit rate for the class, escalated to 2026 naira |
 | hvac | `replacement_embodied` | 50,000 | assumed | embodied emissions from a published factor set |
 | hvac | `replacement_hours` | 3,000 | assumed | crew-hours for the intervention, from productivity rates |
 | hvac | `replacement_quantity` | 1 | assumed | bill-of-quantity estimate for the intervention |
-| hvac | `windows` | repair: Q3; replace: Q3 | assumed | building operation: rainy season, vacations, access restrictions |
+| hvac | `windows` | replace: Q3 | assumed | building operation: rainy season, vacations, access restrictions |
 | hvac | `zone` | lab | assumed | space the component serves, from the faculty-block layout |
 | electrical | `beta` | 2 | assumed | Weibull shape reflecting the wear-out of the element class |
 | electrical | `comfort_critical` | no | chapter3 | Chapter 3 §3.4.3: comfort covers HVAC plant and windows |
@@ -142,7 +142,7 @@ assumptions of the case, none measured (Section 3.6).
 | electrical | `repair_embodied_share` | 0.3 | assumed | share of embodied emissions a major repair carries |
 | electrical | `repair_hours_share` | 0.4 | assumed | share of replacement hours a major repair consumes |
 | electrical | `repair_quantity_share` | 0.25 | assumed | share of replacement material a major repair consumes |
-| electrical | `repair_restored_state` | 2 | chapter3 | Chapter 3 §3.6: repair returns to a named state |
+| electrical | `repair_restored_state` | 1 | chapter3 | Chapter 3 §3.6: repair returns the component to the good state, index 1 |
 | electrical | `repair_share` | 0.25 | assumed | major repair as a share of replacement cost |
 | electrical | `replacement_cost` | 42,000,000 | assumed | published unit rate for the class, escalated to 2026 naira |
 | electrical | `replacement_embodied` | 20,000 | assumed | embodied emissions from a published factor set |
@@ -165,7 +165,7 @@ assumptions of the case, none measured (Section 3.6).
 | plumbing | `repair_embodied_share` | 0.3 | assumed | share of embodied emissions a major repair carries |
 | plumbing | `repair_hours_share` | 0.4 | assumed | share of replacement hours a major repair consumes |
 | plumbing | `repair_quantity_share` | 0.25 | assumed | share of replacement material a major repair consumes |
-| plumbing | `repair_restored_state` | 2 | chapter3 | Chapter 3 §3.6: repair returns to a named state |
+| plumbing | `repair_restored_state` | 1 | chapter3 | Chapter 3 §3.6: repair returns the component to the good state, index 1 |
 | plumbing | `repair_share` | 0.25 | assumed | major repair as a share of replacement cost |
 | plumbing | `replacement_cost` | 28,000,000 | assumed | published unit rate for the class, escalated to 2026 naira |
 | plumbing | `replacement_embodied` | 12,000 | assumed | embodied emissions from a published factor set |

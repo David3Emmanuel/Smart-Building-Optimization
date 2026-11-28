@@ -66,7 +66,7 @@ class Component:
     failure_cost: float
     operational_emissions: tuple[float, ...]
     comfort_critical: bool = False
-    repair_restored_state: int = 2
+    repair_restored_state: int = 1
     windows: Mapping[str, frozenset[int]] = field(default_factory=dict)
 
 
@@ -119,7 +119,9 @@ _COMPONENT_TAGS: dict[str, Tag] = {
     "failure_cost": Tag("assumed", "consequence cost of a failed component, facility-management data"),
     "operational_emissions": Tag("assumed", "operational emissions per state from the grid factor"),
     "comfort_critical": Tag("chapter3", "Chapter 3 §3.4.3: comfort covers HVAC plant and windows"),
-    "repair_restored_state": Tag("chapter3", "Chapter 3 §3.6: repair returns to a named state"),
+    "repair_restored_state": Tag(
+        "chapter3", "Chapter 3 §3.6: repair returns the component to the good state, index 1"
+    ),
     "windows": Tag("assumed", "building operation: rainy season, vacations, access restrictions"),
 }
 
@@ -318,8 +320,8 @@ def _build_tags(case: Case) -> dict[str, Tag]:
 ROOF = Component(
     name="roof",
     component_class="roof",
-    zone="lecture",
-    consequence_weight=0.8,
+    zone="envelope",
+    consequence_weight=1.0,
     life_years=30.0,
     beta=3.0,
     initial_state=(0.05, 0.65, 0.30, 0.00),
@@ -344,8 +346,8 @@ ROOF = Component(
 FACADE = Component(
     name="facade",
     component_class="facade",
-    zone="lecture",
-    consequence_weight=0.8,
+    zone="envelope",
+    consequence_weight=1.0,
     life_years=35.0,
     beta=3.0,
     initial_state=(0.10, 0.70, 0.20, 0.00),
@@ -391,7 +393,8 @@ WINDOWS = Component(
     failure_cost=5_000_000.0,
     operational_emissions=(0.0, 1_000.0, 3_000.0, 7_000.0),
     comfort_critical=True,
-    windows={"repair": frozenset({1, 4}), "replace": frozenset({1, 4})},
+    # Reglazing needs the dry season; resealing and hardware work are internal.
+    windows={"replace": frozenset({1, 4})},
 )
 
 HVAC = Component(
@@ -418,7 +421,9 @@ HVAC = Component(
     failure_cost=25_000_000.0,
     operational_emissions=(0.0, 4_000.0, 12_000.0, 30_000.0),
     comfort_critical=True,
-    windows={"repair": frozenset({3}), "replace": frozenset({3})},
+    # Chiller and AHU replacement needs the long vacation; individual units can
+    # be serviced in any quarter without shutting the plant down.
+    windows={"replace": frozenset({3})},
 )
 
 ELECTRICAL = Component(
@@ -482,7 +487,7 @@ CLIMATE_FACTORS: dict[str, dict[str, float]] = {
 
 _CASE = Case(
     components=(ROOF, FACADE, WINDOWS, HVAC, ELECTRICAL, PLUMBING),
-    zone_weights={"lecture": 0.8, "lab": 1.0, "services": 0.6},
+    zone_weights={"envelope": 1.0, "lecture": 0.8, "lab": 1.0, "services": 0.6},
     failure_probability=(0.0, 0.0, 0.15, 1.00),
     comfort_values=(1.00, 0.90, 0.60, 0.20),
     climate_factors=CLIMATE_FACTORS,

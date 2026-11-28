@@ -96,6 +96,7 @@ class ParameterSet:
 
     # per component
     comfort_critical: BoolArray
+    failure_cost: FloatArray
 
     # per material, period
     material_cap: FloatArray
@@ -134,6 +135,7 @@ class ParameterSet:
         )
         self.comfort_value = _as_float("comfort_value", self.comfort_value, (i, k))
         self.comfort_critical = _as_bool("comfort_critical", self.comfort_critical, (i,))
+        self.failure_cost = _as_float("failure_cost", self.failure_cost, (i,))
         self.material_cap = _as_float("material_cap", self.material_cap, (m, t))
         self.budget = _as_float("budget", self.budget, (t,))
         self.labour_cap = _as_float("labour_cap", self.labour_cap, (t,))
@@ -150,6 +152,7 @@ class ParameterSet:
             "budget",
             "labour_cap",
             "consequence_weight",
+            "failure_cost",
         ):
             _non_negative(name, getattr(self, name))
         if (self.zone_cap < 0).any():

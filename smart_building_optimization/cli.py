@@ -1,12 +1,17 @@
-"""Command line: build the case and print or write the projection layer's output.
+"""Command line: build the case, project condition and select interventions.
 
-Two subcommands:
+Three subcommands:
 
 ``projection``
     Builds the inventory and the projection, prints the roof worked instance,
     the service-life table, the climate-factor table and the comfort and
-    failure vectors. ``--csv DIR`` also writes the matrices and diagnostics as
-    CSV.
+    failure vectors, and writes the matrices and diagnostics as CSV.
+
+``select``
+    Generates the epsilon-constraint fronts, the minimax robust plan and the
+    minimum-distance plan, and writes them as CSV. The subproblems are capped by
+    ``--time-limit`` and ``--gap``; a plan the solver could not prove optimal is
+    reported as unproven rather than silently accepted.
 
 ``case-table``
     Prints the parameter table with the provenance of every value, optionally
@@ -19,12 +24,26 @@ from __future__ import annotations
 
 import argparse
 import csv
+import time
 from pathlib import Path
 from typing import Iterable
 
 from .case import Case, default_case
 from .items import Projection
 from .layers import assemble_inventory, build_projection
+from .selection import (
+    OBJECTIVES,
+    Front,
+    InfeasibleInstance,
+    PlanRecord,
+    RobustPlan,
+    SolveOptions,
+    anchors,
+    front,
+    minimum_distance_plan,
+    minimax_plan,
+    simulate,
+)
 
 ROOF = "roof"
 NONE = 0
@@ -257,6 +276,161 @@ def write_projection_csvs(projection: Projection, case: Case, directory: Path) -
     return written
 
 
+def _money(value: float) -> str:
+    return f"{value:,.0f}"
+
+
+def format_selection(
+    case: Case,
+    fronts: dict[int, Front],
+    ideal: dict[tuple[int, str], float],
+    nadir: dict[tuple[int, str], float],
+    robust: RobustPlan,
+    nearest: PlanRecord | None,
+    nearest_metrics: dict[int, dict[str, float]],
+    periods: int,
+    elapsed: float,
+) -> str:
+    """The selection layer's report: fronts, the robust plan and its price."""
+    lines = [
+        f"Intervention selection over {periods} periods "
+        f"({periods * case.period_years:g} years), {len(case.components)} components",
+        "",
+        "Fronts",
+        "| scenario | grid solves | feasible | plans | unproven | cost range | risk range | carbon range |",
+        "|---|---|---|---|---|---|---|---|",
+    ]
+    for s, result in fronts.items():
+        costs = [plan.cost for plan in result.plans]
+        risks = [plan.risk for plan in result.plans]
+        carbons = [plan.carbon for plan in result.plans]
+        lines.append(
+            f"| {case.scenarios[s]} | {result.solves} | {result.feasible_solves} "
+            f"| {len(result.plans)} | {result.unproven} "
+            f"| {_money(min(costs))} - {_money(max(costs))} "
+            f"| {min(risks):.3f} - {max(risks):.3f} "
+            f"| {_money(min(carbons))} - {_money(max(carbons))} |"
+        )
+
+    lines += [
+        "",
+        f"Robust plan: minimax normalized regret z = {robust.z:.4f}",
+        "| scenario | cost | risk | carbon | failure cost | max regret |",
+        "|---|---|---|---|---|---|",
+    ]
+    for s in sorted({scenario for scenario, _ in robust.regrets}):
+        values = {
+            "cost": robust.simulation.cost,
+            "risk": float(robust.simulation.risk[s]),
+            "carbon": float(robust.simulation.carbon[s]),
+        }
+        worst = max(
+            robust.regrets[(s, name)] for name in OBJECTIVES if (s, name) in robust.regrets
+        )
+        lines.append(
+            f"| {case.scenarios[s]} | {_money(values['cost'])} | {values['risk']:.3f} "
+            f"| {_money(values['carbon'])} "
+            f"| {_money(float(robust.simulation.failure_cost[s]))} | {worst:.3f} |"
+        )
+
+    if nearest is not None:
+        lines += [
+            "",
+            "Plan at minimum distance from the ideal point of the reference-scenario front",
+            "| scenario | cost | risk | carbon |",
+            "|---|---|---|---|",
+        ]
+        for s, metrics in sorted(nearest_metrics.items()):
+            lines.append(
+                f"| {case.scenarios[s]} | {_money(metrics['cost'])} "
+                f"| {metrics['risk']:.3f} | {_money(metrics['carbon'])} |"
+            )
+    else:
+        lines += ["", "No reference-scenario front was generated, so no minimum-distance plan."]
+
+    breach_lines = []
+    for s in sorted({scenario for scenario, _ in robust.regrets}):
+        worst_condition = float(robust.simulation.condition_shortfall[s])
+        worst_comfort = float(robust.simulation.comfort_shortfall[s])
+        if worst_condition > 1e-9 or worst_comfort > 1e-9:
+            breach_lines.append(
+                f"  {case.scenarios[s]}: condition floor shortfall {worst_condition:.4f}, "
+                f"comfort floor shortfall {worst_comfort:.4f}"
+            )
+    if breach_lines:
+        lines += ["", "Robust plan floor breaches (reported, not repaired):"] + breach_lines
+
+    lines += [
+        "",
+        "Regret anchors (ideal from the hard-constrained minimum, nadir from the front)",
+        "| scenario | objective | ideal | nadir |",
+        "|---|---|---|---|",
+    ]
+    for (s, name), value in sorted(ideal.items()):
+        lines.append(
+            f"| {case.scenarios[s]} | {name} | {value:.4f} | {nadir[(s, name)]:.4f} |"
+        )
+    unproven = sum(result.unproven for result in fronts.values())
+    lines += [
+        "",
+        f"Elapsed {elapsed:.0f} s; subproblems the solver could not prove optimal: {unproven}."
+        if unproven
+        else f"Elapsed {elapsed:.0f} s; every subproblem solved to optimality.",
+    ]
+    return "\n".join(lines) + "\n"
+
+
+def write_selection_csvs(
+    case: Case,
+    fronts: dict[int, Front],
+    robust: RobustPlan,
+    nearest: PlanRecord | None,
+    nearest_metrics: dict[int, dict[str, float]],
+    directory: Path,
+) -> list[Path]:
+    """Write the fronts, the robust plan, the nearest plan and the regret table."""
+    written: list[Path] = []
+    names = case.component_names
+    for s, result in fronts.items():
+        path = directory / f"front_{case.scenarios[s]}.csv"
+        rows = [
+            [index, f"{plan.cost:.6f}", f"{plan.risk:.10f}", f"{plan.carbon:.6f}",
+             f"{plan.failure_cost:.6f}"]
+            for index, plan in enumerate(result.plans)
+        ]
+        _write_csv(path, ["plan", "cost", "risk", "carbon", "failure_cost"], rows)
+        written.append(path)
+
+    path = directory / "robust_plan.csv"
+    rows = [
+        [names[i], t + 1, case.actions[action]]
+        for i, row in enumerate(robust.decision)
+        for t, action in enumerate(row)
+    ]
+    _write_csv(path, ["component", "period", "action"], rows)
+    written.append(path)
+
+    path = directory / "regret.csv"
+    rows = [
+        [case.scenarios[s], name, f"{robust.anchors_used['ideal'][(s, name)]:.6f}",
+         f"{robust.anchors_used['nadir'][(s, name)]:.6f}", f"{regret:.6f}"]
+        for (s, name), regret in sorted(robust.regrets.items())
+    ]
+    _write_csv(path, ["scenario", "objective", "ideal", "nadir", "regret"], rows)
+    written.append(path)
+
+    if nearest is not None:
+        path = directory / "nearest_plan.csv"
+        rows = [
+            [names[i], t + 1, case.actions[action]]
+            for i, row in enumerate(nearest.decision)
+            for t, action in enumerate(row)
+        ]
+        _write_csv(path, ["component", "period", "action"], rows)
+        written.append(path)
+    return written
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="smart_building_optimization", description=__doc__
@@ -269,6 +443,21 @@ def main(argv: list[str] | None = None) -> int:
     projection_parser.add_argument(
         "--out", default="results/projection", help="directory for the CSV output"
     )
+
+    select_parser = subparsers.add_parser(
+        "select", help="generate the fronts, the robust plan and the nearest plan"
+    )
+    select_parser.add_argument("--out", default="results/selection")
+    select_parser.add_argument("--periods", type=int, default=None,
+                               help="horizon in periods (default: the case's)")
+    select_parser.add_argument("--grid-cost", type=int, default=4)
+    select_parser.add_argument("--grid-risk", type=int, default=4)
+    select_parser.add_argument("--time-limit", type=float, default=45.0,
+                               help="seconds allowed per subproblem")
+    select_parser.add_argument("--gap", type=float, default=1e-3,
+                               help="relative MIP gap accepted as solved")
+    select_parser.add_argument("--fronts", default="all",
+                               help="comma-separated scenarios to build fronts for, or all")
 
     table_parser = subparsers.add_parser(
         "case-table", help="print the parameter table with the provenance of every value"
@@ -289,14 +478,92 @@ def main(argv: list[str] | None = None) -> int:
             print(table, end="")
         return 0
 
+    if args.command == "projection":
+        inventory = assemble_inventory(case)
+        projection = build_projection(inventory, case)
+        print(format_projection(projection, case), end="")
+        directory = Path(args.out)
+        for path in write_projection_csvs(projection, case, directory):
+            print(f"wrote {path}")
+        return 0
+
+    periods = args.periods or case.periods
+    directory = Path(args.out)
+    options = SolveOptions(time_limit=args.time_limit, gap_rel=args.gap)
+    if args.fronts == "all":
+        fronts_to_build = tuple(range(len(case.scenarios)))
+    else:
+        wanted = [name.strip() for name in args.fronts.split(",") if name.strip()]
+        fronts_to_build = tuple(case.scenarios.index(name) for name in wanted)
+    projection_scenarios = tuple(
+        index for index, name in enumerate(case.scenarios) if name != "reference"
+    )
+    reference = case.scenarios.index("reference")
+
+    started = time.time()
     inventory = assemble_inventory(case)
     projection = build_projection(inventory, case)
-    print(format_projection(projection, case), end="")
-    directory = Path(args.out)
-    for path in write_projection_csvs(projection, case, directory):
+    try:
+        fronts: dict[int, Front] = {
+            s: front(
+                inventory,
+                projection,
+                s,
+                n_cost=args.grid_cost,
+                n_risk=args.grid_risk,
+                periods=periods,
+                options=options,
+            )
+            for s in fronts_to_build
+        }
+    except InfeasibleInstance as error:
+        print(f"infeasible instance: {error}")
+        return 1
+
+    ideal = anchors(inventory, projection, projection_scenarios, periods=periods, options=options)
+    nadir = {
+        (s, name): fronts[s].nadir()[name]
+        for s in projection_scenarios
+        for name in OBJECTIVES
+    }
+    robust = minimax_plan(
+        inventory,
+        projection,
+        ideal,
+        nadir,
+        projection_scenarios,
+        periods=periods,
+        options=options,
+    )
+
+    nearest = None
+    nearest_metrics: dict[int, dict[str, float]] = {}
+    if reference in fronts and fronts[reference].plans:
+        nearest = minimum_distance_plan(fronts[reference])
+        simulation = simulate(inventory, projection, nearest.decision)
+        nearest_metrics = {
+            s: {
+                "cost": simulation.cost,
+                "risk": float(simulation.risk[s]),
+                "carbon": float(simulation.carbon[s]),
+            }
+            for s in range(len(case.scenarios))
+        }
+
+    elapsed = time.time() - started
+    print(
+        format_selection(
+            case, fronts, ideal, nadir, robust, nearest, nearest_metrics, periods, elapsed
+        ),
+        end="",
+    )
+    for path in write_selection_csvs(
+        case, fronts, robust, nearest, nearest_metrics, directory
+    ):
         print(f"wrote {path}")
     return 0
 
 
 if __name__ == "__main__":
     raise SystemExit(main())
+
