@@ -5,8 +5,8 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from sbo.case import TAG_KINDS, default_case
-from sbo.layers import assemble_inventory
+from smart_building_optimization.case import TAG_KINDS, default_case
+from smart_building_optimization.layers import assemble_inventory
 
 
 @pytest.fixture(scope="module")
@@ -60,7 +60,7 @@ def test_every_parameter_carries_a_valid_tag(case):
 
 
 def _component_fields() -> tuple[str, ...]:
-    from sbo.case import _COMPONENT_FIELDS
+    from smart_building_optimization.case import _COMPONENT_FIELDS
 
     return _COMPONENT_FIELDS
 

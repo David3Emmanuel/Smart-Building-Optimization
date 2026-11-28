@@ -5,8 +5,8 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from sbo.case import SCENARIOS, default_case
-from sbo.degradation import (
+from smart_building_optimization.case import SCENARIOS, default_case
+from smart_building_optimization.degradation import (
     BOUND_STAY,
     advance_condition,
     comfort_score,
@@ -18,7 +18,7 @@ from sbo.degradation import (
     minor_maintenance,
     scale_climate,
 )
-from sbo.layers import assemble_inventory, build_projection
+from smart_building_optimization.layers import assemble_inventory, build_projection
 
 
 @pytest.fixture(scope="module")

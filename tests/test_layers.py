@@ -5,8 +5,8 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from sbo.case import default_case
-from sbo.layers import assemble_inventory, build_projection
+from smart_building_optimization.case import default_case
+from smart_building_optimization.layers import assemble_inventory, build_projection
 
 
 @pytest.fixture(scope="module")

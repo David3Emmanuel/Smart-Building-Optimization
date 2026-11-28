@@ -1,4 +1,4 @@
-"""Package entry point: ``python -m sbo``."""
+"""Package entry point: ``python -m smart_building_optimization``."""
 
 from .case import Case, default_case
 from .degradation import (

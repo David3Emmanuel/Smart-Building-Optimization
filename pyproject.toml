@@ -3,7 +3,7 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "sbo"
+name = "smart-building-optimization"
 version = "0.1.0"
 description = "Maintenance and renewal scheduling framework for a building under climate uncertainty"
 requires-python = ">=3.11"
@@ -13,7 +13,7 @@ dependencies = ["numpy", "scipy"]
 dev = ["pytest"]
 
 [tool.setuptools]
-packages = ["sbo"]
+packages = ["smart_building_optimization"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
