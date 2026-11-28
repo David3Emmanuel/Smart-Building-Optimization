@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from .case import Case
+from ..data.case import Case
 from .degradation import (
     BOUND_NONE,
     expected_service_life,
@@ -21,7 +21,7 @@ from .degradation import (
     minor_maintenance,
     scale_climate,
 )
-from .items import (
+from ..data.items import (
     ComfortScores,
     InitialStateDistribution,
     Inventory,

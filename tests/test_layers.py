@@ -5,8 +5,8 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from smart_building_optimization.case import default_case
-from smart_building_optimization.layers import assemble_inventory, build_projection
+from smart_building_optimization.data.case import default_case
+from smart_building_optimization.model.layers import assemble_inventory, build_projection
 
 
 @pytest.fixture(scope="module")
@@ -180,3 +180,4 @@ def test_scene_factors_sit_above_one_only_where_the_case_says_so(projection, cas
         assert projection.factors.target[high, names.index(name)] == 1.0
     for name in ("roof", "facade", "windows", "hvac"):
         assert projection.factors.target[high, names.index(name)] > 1.0
+

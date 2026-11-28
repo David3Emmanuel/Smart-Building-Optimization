@@ -5,8 +5,8 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from smart_building_optimization.case import TAG_KINDS, default_case
-from smart_building_optimization.layers import assemble_inventory
+from smart_building_optimization.data.case import TAG_KINDS, default_case
+from smart_building_optimization.model.layers import assemble_inventory
 
 
 @pytest.fixture(scope="module")
@@ -60,7 +60,7 @@ def test_every_parameter_carries_a_valid_tag(case):
 
 
 def _component_fields() -> tuple[str, ...]:
-    from smart_building_optimization.case import _COMPONENT_FIELDS
+    from smart_building_optimization.data.case import _COMPONENT_FIELDS
 
     return _COMPONENT_FIELDS
 
@@ -141,3 +141,4 @@ def test_consequence_weights_follow_their_zone(case):
 def test_a_missing_material_cap_is_rejected(case):
     with pytest.raises(ValueError, match="material cap"):
         case.with_changes(material_caps={"fabric": 1_500.0, "cable": 5_000.0, "pipe": 2_800.0})
+

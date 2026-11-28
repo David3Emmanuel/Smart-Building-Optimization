@@ -21,7 +21,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from .items import InitialStateDistribution, Inventory, ParameterSet, Projection
+from ..data.items import InitialStateDistribution, Inventory, ParameterSet, Projection
 from .selection import (
     InfeasibleInstance,
     Programme,

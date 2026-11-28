@@ -12,9 +12,9 @@ from dataclasses import replace
 import numpy as np
 import pytest
 
-from smart_building_optimization.case import HVAC, ROOF, WINDOWS, default_case
-from smart_building_optimization.layers import assemble_inventory, build_projection
-from smart_building_optimization.selection import (
+from smart_building_optimization.data.case import HVAC, ROOF, WINDOWS, default_case
+from smart_building_optimization.model.layers import assemble_inventory, build_projection
+from smart_building_optimization.solve.selection import (
     NONE,
     REPAIR,
     REPLACE,
@@ -237,4 +237,5 @@ def test_minimum_distance_plan_is_the_nearest_to_the_ideal():
     )
     chosen = minimum_distance_plan(result)
     assert chosen.decision.tolist() == [[1]]
+
 

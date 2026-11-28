@@ -12,7 +12,6 @@ Nothing here changes the case: the pack is generated from
 
 from __future__ import annotations
 
-import csv
 from pathlib import Path
 
 from openpyxl import Workbook
@@ -20,10 +19,11 @@ from openpyxl.styles import Alignment, Font
 from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.worksheet import Worksheet
 
-from .case import Case, default_case
+from ..data.case import Case, default_case
+from ..data.items import Projection
+from ..model.layers import assemble_inventory, build_projection
+from .csvio import write_csv
 from .formatting import render_value
-from .items import Projection
-from .layers import assemble_inventory, build_projection
 
 STATE_LABELS = ("new", "good", "fair", "failed")
 
@@ -622,15 +622,6 @@ def build_workbook(case: Case, projection: Projection) -> Workbook:
     return workbook
 
 
-def _csv(path: Path, headers: tuple[str, ...], rows: list[list[object]]) -> Path:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("w", newline="", encoding="utf-8") as handle:
-        writer = csv.writer(handle)
-        writer.writerow(headers)
-        writer.writerows(rows)
-    return path
-
-
 def _readme(case: Case) -> str:
     return f"""# Sample data pack
 
@@ -662,7 +653,7 @@ is in hours. Condition states run from 1 (new) to 4 (failed). A climate factor o
 
 ## How the case is loaded today
 
-The model reads its values from `smart_building_optimization/case.py`; the CSV
+The model reads its values from `smart_building_optimization/data/case.py`; the CSV
 headers map one to one onto the fields there. Loading the pack directly is not
 automated yet, so a returned pack is transcribed into the case module (or a
 loader is added) before the model runs on it.
@@ -689,7 +680,9 @@ def export_sample_data(directory: Path) -> list[Path]:
         "provenance": (PROVENANCE_HEADERS, provenance_rows(case)),
     }
     for name, (headers, rows) in tables.items():
-        written.append(_csv(directory / "csv" / f"{name}.csv", headers, rows))
+        path = directory / "csv" / f"{name}.csv"
+        write_csv(path, headers, rows)
+        written.append(path)
 
     workbook_path = directory / "sample-data.xlsx"
     build_workbook(case, projection).save(workbook_path)

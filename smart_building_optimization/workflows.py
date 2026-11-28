@@ -1,0 +1,243 @@
+"""The workflows behind the CLI: projection, roll, selection and the study run.
+
+The CLI only parses arguments; everything that builds, solves or writes happens
+here, so the same flow can be called from a notebook or a test.
+"""
+
+from __future__ import annotations
+
+import time
+from pathlib import Path
+
+from .data.case import Case
+from .model.layers import assemble_inventory, build_projection
+from .report.export import export_sample_data
+from .report.report import (
+    format_projection,
+    format_roll,
+    format_selection,
+    write_projection_csvs,
+    write_roll_csvs,
+    write_selection_csvs,
+)
+from .solve.rolling import rolling_solve
+from .solve.selection import (
+    OBJECTIVES,
+    Front,
+    InfeasibleInstance,
+    SolveOptions,
+    anchors,
+    front,
+    minimum_distance_plan,
+    minimax_plan,
+    simulate,
+)
+
+
+def projection_workflow(case: Case, directory: Path) -> int:
+    """Build the projection and write its tables and CSVs."""
+    inventory = assemble_inventory(case)
+    projection = build_projection(inventory, case)
+    print(format_projection(projection, case), end="")
+    for path in write_projection_csvs(projection, case, directory):
+        print(f"wrote {path}")
+    return 0
+
+
+def roll_workflow(
+    case: Case,
+    *,
+    objective: str,
+    scenario: str,
+    block: int,
+    lookahead: int,
+    time_limit: float,
+    gap: float,
+    periods: int | None,
+    directory: Path,
+) -> int:
+    """Solve the horizon in rolling blocks for one objective."""
+    if scenario not in case.scenarios:
+        print(f"unknown scenario {scenario!r}; choose from {', '.join(case.scenarios)}")
+        return 1
+    if periods:
+        case = case.with_changes(periods=periods)
+    inventory = assemble_inventory(case)
+    projection = build_projection(inventory, case)
+    options = SolveOptions(time_limit=time_limit, gap_rel=gap)
+    try:
+        result = rolling_solve(
+            inventory,
+            projection,
+            objective,
+            scenario=case.scenarios.index(scenario),
+            block=block,
+            lookahead=lookahead,
+            options=options,
+        )
+    except InfeasibleInstance as error:
+        print(f"infeasible instance: {error}")
+        return 1
+    print(format_roll(result, case), end="")
+    for path in write_roll_csvs(result, case, directory):
+        print(f"wrote {path}")
+    return 0
+
+
+def select_workflow(
+    case: Case,
+    *,
+    periods: int | None,
+    grid_cost: int,
+    grid_risk: int,
+    time_limit: float,
+    gap: float,
+    warm_start: bool,
+    fronts: str,
+    directory: Path,
+) -> int:
+    """Generate the fronts, the minimax plan and the nearest plan."""
+    periods = periods or case.periods
+    options = SolveOptions(time_limit=time_limit, gap_rel=gap, warm_start=warm_start)
+    if fronts == "all":
+        fronts_to_build = tuple(range(len(case.scenarios)))
+    else:
+        wanted = [name.strip() for name in fronts.split(",") if name.strip()]
+        fronts_to_build = tuple(case.scenarios.index(name) for name in wanted)
+    projection_scenarios = tuple(
+        index for index, name in enumerate(case.scenarios) if name != "reference"
+    )
+    reference = case.scenarios.index("reference")
+
+    started = time.time()
+    inventory = assemble_inventory(case)
+    projection = build_projection(inventory, case)
+    try:
+        built: dict[int, Front] = {
+            s: front(
+                inventory,
+                projection,
+                s,
+                n_cost=grid_cost,
+                n_risk=grid_risk,
+                periods=periods,
+                options=options,
+            )
+            for s in fronts_to_build
+        }
+    except InfeasibleInstance as error:
+        print(f"infeasible instance: {error}")
+        return 1
+
+    ideal = anchors(inventory, projection, projection_scenarios, periods=periods, options=options)
+    nadir = {
+        (s, name): built[s].nadir()[name]
+        for s in projection_scenarios
+        for name in OBJECTIVES
+    }
+    robust = minimax_plan(
+        inventory,
+        projection,
+        ideal,
+        nadir,
+        projection_scenarios,
+        periods=periods,
+        options=options,
+    )
+
+    nearest = None
+    nearest_metrics: dict[int, dict[str, float]] = {}
+    if reference in built and built[reference].plans:
+        nearest = minimum_distance_plan(built[reference])
+        simulation = simulate(inventory, projection, nearest.decision)
+        nearest_metrics = {
+            s: {
+                "cost": simulation.cost,
+                "risk": float(simulation.risk[s]),
+                "carbon": float(simulation.carbon[s]),
+            }
+            for s in range(len(case.scenarios))
+        }
+
+    elapsed = time.time() - started
+    print(
+        format_selection(
+            case, built, ideal, nadir, robust, nearest, nearest_metrics, periods, elapsed
+        ),
+        end="",
+    )
+    for path in write_selection_csvs(
+        case, built, robust, nearest, nearest_metrics, directory
+    ):
+        print(f"wrote {path}")
+    return 0
+
+
+def study_workflow(
+    case: Case,
+    *,
+    objectives: tuple[str, ...],
+    block: int,
+    lookahead: int,
+    time_limit: float,
+    gap: float,
+    periods: int | None,
+    directory: Path,
+) -> int:
+    """The whole study in one pass: projection, then a rolling plan per objective."""
+    if periods:
+        case = case.with_changes(periods=periods)
+    inventory = assemble_inventory(case)
+    projection = build_projection(inventory, case)
+    directory.mkdir(parents=True, exist_ok=True)
+    print(format_projection(projection, case), end="")
+    for path in write_projection_csvs(projection, case, directory / "projection"):
+        print(f"wrote {path}")
+
+    summary = [
+        "# Study run",
+        "",
+        f"Case: {len(case.components)} components, {case.periods} quarterly periods "
+        f"({case.periods * case.period_years:g} years), {len(case.scenarios)} scenarios.",
+        "",
+        "## Rolling plans",
+        "",
+        "| objective | cost | risk (reference) | carbon (reference) | unproven blocks | block time s |",
+        "|---|---|---|---|---|---|",
+    ]
+    for objective in objectives:
+        result = rolling_solve(
+            inventory,
+            projection,
+            objective,
+            scenario=0,
+            block=block,
+            lookahead=lookahead,
+            options=SolveOptions(time_limit=time_limit, gap_rel=gap),
+        )
+        print(format_roll(result, case), end="")
+        for path in write_roll_csvs(result, case, directory / objective):
+            print(f"wrote {path}")
+        unproven = sum(1 for run in result.blocks if not run.optimal)
+        summary.append(
+            f"| {objective} | {result.simulation.cost:,.0f} "
+            f"| {float(result.simulation.risk[0]):.3f} "
+            f"| {float(result.simulation.carbon[0]):,.0f} "
+            f"| {unproven}/{len(result.blocks)} "
+            f"| {sum(run.seconds for run in result.blocks):.0f} |"
+        )
+    summary += [
+        "",
+        "Block and plan files are under each objective's directory "
+        "(`plan.csv`, `blocks.csv`, `metrics.csv`).",
+    ]
+    summary_path = directory / "summary.md"
+    summary_path.write_text("\n".join(summary) + "\n", encoding="utf-8")
+    print(f"wrote {summary_path}")
+    return 0
+
+
+def export_workflow(directory: Path) -> int:
+    for path in export_sample_data(directory):
+        print(f"wrote {path}")
+    return 0

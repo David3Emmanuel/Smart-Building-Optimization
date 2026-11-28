@@ -5,10 +5,10 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from smart_building_optimization.case import ROOF, WINDOWS, default_case
-from smart_building_optimization.layers import assemble_inventory, build_projection
-from smart_building_optimization.rolling import rolling_solve, slice_parameters
-from smart_building_optimization.selection import Programme, SolveOptions, simulate
+from smart_building_optimization.data.case import ROOF, WINDOWS, default_case
+from smart_building_optimization.model.layers import assemble_inventory, build_projection
+from smart_building_optimization.solve.rolling import rolling_solve, slice_parameters
+from smart_building_optimization.solve.selection import Programme, SolveOptions, simulate
 
 
 def tiny_case(periods=6):
@@ -140,3 +140,4 @@ def test_the_last_block_has_no_lookahead_beyond_the_horizon():
         (0, 2, 3),
         (2, 1, 1),
     ]
+

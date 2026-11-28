@@ -13,7 +13,13 @@ dependencies = ["numpy", "scipy", "pulp", "highspy", "openpyxl"]
 dev = ["pytest"]
 
 [tool.setuptools]
-packages = ["smart_building_optimization"]
+packages = [
+    "smart_building_optimization",
+    "smart_building_optimization.data",
+    "smart_building_optimization.model",
+    "smart_building_optimization.solve",
+    "smart_building_optimization.report",
+]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

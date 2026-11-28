@@ -48,7 +48,7 @@ from itertools import product
 import numpy as np
 import pulp
 
-from .items import Inventory, Projection
+from ..data.items import Inventory, Projection
 
 NONE, MINOR, REPAIR, REPLACE = 0, 1, 2, 3
 OBJECTIVES = ("cost", "risk", "carbon")
@@ -83,10 +83,6 @@ class Weights:
     failure_cap: bool = True
     condition_floor: bool = True
     comfort: bool = True
-
-    @classmethod
-    def constraints_ablated(cls) -> "Weights":
-        return cls(labour=False, material=False, windows=False, zone=False)
 
 
 @dataclass(frozen=True)
@@ -917,12 +913,3 @@ def enumerate_decisions(
     """Every assignment of one action per component and period."""
     for choice in product(range(actions), repeat=components * periods):
         yield np.array(choice, dtype=int).reshape(components, periods)
-
-
-def evaluate_decisions(
-    inventory: Inventory,
-    projection: Projection,
-    decisions,
-) -> list[tuple[np.ndarray, Simulation]]:
-    """Simulate each enumerated decision and return it with its simulation."""
-    return [(decision, simulate(inventory, projection, decision)) for decision in decisions]

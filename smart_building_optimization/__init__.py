@@ -1,7 +1,17 @@
 """Package entry point: ``python -m smart_building_optimization``."""
 
-from .case import Case, default_case
-from .degradation import (
+from .data.case import Case, default_case
+from .data.items import (
+    ComfortScores,
+    InitialStateDistribution,
+    Inventory,
+    ParameterSet,
+    Projection,
+    ProjectionReport,
+    ScenarioFactors,
+    TransitionMatrices,
+)
+from .model.degradation import (
     BaselineFit,
     ScaledMatrix,
     advance_condition,
@@ -14,18 +24,9 @@ from .degradation import (
     minor_maintenance,
     scale_climate,
 )
-from .items import (
-    ComfortScores,
-    InitialStateDistribution,
-    Inventory,
-    ParameterSet,
-    Projection,
-    ProjectionReport,
-    ScenarioFactors,
-    TransitionMatrices,
-)
-from .layers import assemble_inventory, build_projection
-from .selection import (
+from .model.layers import assemble_inventory, build_projection
+from .solve.rolling import BlockRun, RollingResult, rolling_solve, slice_parameters
+from .solve.selection import (
     Front,
     InfeasibleInstance,
     PlanRecord,
@@ -36,6 +37,7 @@ from .selection import (
     SolveOutcome,
     Weights,
     anchors,
+    enumerate_decisions,
     front,
     minimum_distance_plan,
     minimax_plan,
@@ -44,6 +46,7 @@ from .selection import (
 
 __all__ = [
     "BaselineFit",
+    "BlockRun",
     "Case",
     "ComfortScores",
     "Front",
@@ -56,6 +59,7 @@ __all__ = [
     "Projection",
     "ProjectionReport",
     "RobustPlan",
+    "RollingResult",
     "ScaledMatrix",
     "ScenarioFactors",
     "Simulation",
@@ -69,6 +73,7 @@ __all__ = [
     "build_projection",
     "comfort_score",
     "default_case",
+    "enumerate_decisions",
     "expected_failure_probability",
     "expected_service_life",
     "factor_bound",
@@ -78,6 +83,8 @@ __all__ = [
     "minimum_distance_plan",
     "minimax_plan",
     "minor_maintenance",
+    "rolling_solve",
     "scale_climate",
     "simulate",
+    "slice_parameters",
 ]

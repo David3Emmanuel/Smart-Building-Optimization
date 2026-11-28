@@ -7,8 +7,8 @@ import csv
 import pytest
 from openpyxl import load_workbook
 
-from smart_building_optimization.case import default_case
-from smart_building_optimization.export import (
+from smart_building_optimization.data.case import default_case
+from smart_building_optimization.report.export import (
     ASSET_HEADERS,
     COLLECT_HEADERS,
     PERIOD_HEADERS,
@@ -18,7 +18,7 @@ from smart_building_optimization.export import (
     intervention_rows,
     period_rows,
 )
-from smart_building_optimization.layers import assemble_inventory, build_projection
+from smart_building_optimization.model.layers import assemble_inventory, build_projection
 
 SHEETS = (
     "Guide",
@@ -121,3 +121,4 @@ def test_the_pack_writes_files_and_reopens(tmp_path):
         reader = list(csv.reader(handle))
     assert reader[0] == list(ASSET_HEADERS)
     assert len(reader) == 7
+

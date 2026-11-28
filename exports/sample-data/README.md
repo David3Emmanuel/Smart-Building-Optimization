@@ -28,7 +28,7 @@ is in hours. Condition states run from 1 (new) to 4 (failed). A climate factor o
 
 ## How the case is loaded today
 
-The model reads its values from `smart_building_optimization/case.py`; the CSV
+The model reads its values from `smart_building_optimization/data/case.py`; the CSV
 headers map one to one onto the fields there. Loading the pack directly is not
 automated yet, so a returned pack is transcribed into the case module (or a
 loader is added) before the model runs on it.

@@ -5,8 +5,8 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from smart_building_optimization.case import SCENARIOS, default_case
-from smart_building_optimization.degradation import (
+from smart_building_optimization.data.case import SCENARIOS, default_case
+from smart_building_optimization.model.degradation import (
     BOUND_STAY,
     advance_condition,
     comfort_score,
@@ -18,7 +18,7 @@ from smart_building_optimization.degradation import (
     minor_maintenance,
     scale_climate,
 )
-from smart_building_optimization.layers import assemble_inventory, build_projection
+from smart_building_optimization.model.layers import assemble_inventory, build_projection
 
 
 @pytest.fixture(scope="module")
@@ -178,3 +178,4 @@ def test_projection_shapes_and_comfort_mask(projection, case):
     assert projection.comfort.critical.tolist() == [False, False, True, True, False, False]
     assert projection.comfort.floor_value == pytest.approx(0.9)
     assert SCENARIOS == case.scenarios
+
