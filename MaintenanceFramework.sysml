@@ -16,17 +16,28 @@ package BuildingMaintenanceOptimization {
                action, the consequence weight of the space each component serves,
                the state failure probabilities, the per-period caps and the
                emission factors. Vectors run component-major then action; money is
-               in 2026 naira and a period is a quarter. */
+               in 2026 naira and a period is a quarter.
+
+               restoredState carries -1 for an action that does not restore
+               condition (do-nothing and routine maintenance), otherwise the state
+               the action restores, 1 for the new state. comfortCritical marks the
+               components the comfort constraint covers, so the kernel can apply the
+               floor to them alone. */
         attribute components : Integer;
         attribute actions : Integer;
         attribute states : Integer;
+        attribute periods : Integer;
+        attribute materialTypes : Integer;
         attribute costNaira : Real[0..*];
         attribute labourHours : Real[0..*];
         attribute materialQuantity : Real[0..*];
         attribute windowPeriods : Integer[0..*];
         attribute consequenceWeight : Real[0..*];
+        attribute zone : Integer[0..*];
+        attribute componentClass : String[0..*];
         attribute restoredState : Integer[0..*];
         attribute failureProbability : Real[0..*];
+        attribute comfortCritical : Boolean[0..*];
         attribute embodiedKgCO2e : Real[0..*];
         attribute operationalKgCO2e : Real[0..*];
         attribute discountFactor : Real = 0.985;
@@ -61,6 +72,7 @@ package BuildingMaintenanceOptimization {
         doc /* The climate acceleration factor per component class and scenario,
                1.0 for the reference and above 1 for the projections. */
         attribute scenarios : Integer;
+        attribute names : String[0..*];
         attribute factor : Real[0..*];
     }
 
