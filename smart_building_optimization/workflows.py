@@ -20,6 +20,7 @@ from .report.report import (
     write_roll_csvs,
     write_selection_csvs,
 )
+from .solve.parallel import scenario_fronts
 from .solve.rolling import rolling_solve
 from .solve.selection import (
     OBJECTIVES,
@@ -27,7 +28,6 @@ from .solve.selection import (
     InfeasibleInstance,
     SolveOptions,
     anchors,
-    front,
     minimum_distance_plan,
     minimax_plan,
     simulate,
@@ -94,10 +94,14 @@ def select_workflow(
     gap: float,
     warm_start: bool,
     fronts: str,
+    jobs: int,
     directory: Path,
 ) -> int:
     """Generate the fronts, the minimax plan and the nearest plan."""
     periods = periods or case.periods
+    if jobs > 1 and warm_start:
+        print("warm start is disabled when scenario fronts run in parallel")
+        warm_start = False
     options = SolveOptions(time_limit=time_limit, gap_rel=gap, warm_start=warm_start)
     if fronts == "all":
         fronts_to_build = tuple(range(len(case.scenarios)))
@@ -112,19 +116,22 @@ def select_workflow(
     started = time.time()
     inventory = assemble_inventory(case)
     projection = build_projection(inventory, case)
+    if jobs > 1:
+        print(
+            f"running {min(jobs, len(fronts_to_build))} scenario fronts in parallel; "
+            "warm start disabled and each cell terminated on its gap target"
+        )
     try:
-        built: dict[int, Front] = {
-            s: front(
-                inventory,
-                projection,
-                s,
-                n_cost=grid_cost,
-                n_risk=grid_risk,
-                periods=periods,
-                options=options,
-            )
-            for s in fronts_to_build
-        }
+        built: dict[int, Front] = scenario_fronts(
+            inventory,
+            projection,
+            fronts_to_build,
+            n_cost=grid_cost,
+            n_risk=grid_risk,
+            periods=periods,
+            options=options,
+            jobs=jobs,
+        )
     except InfeasibleInstance as error:
         print(f"infeasible instance: {error}")
         return 1

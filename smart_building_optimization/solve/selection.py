@@ -843,7 +843,10 @@ def front(
     unique: dict[bytes, PlanRecord] = {}
     for plan in plans:
         unique.setdefault(plan.decision.tobytes(), plan)
-    kept = _non_dominated(list(unique.values()))
+    kept = sorted(
+        _non_dominated(list(unique.values())),
+        key=lambda plan: (plan.cost, plan.risk, plan.carbon, plan.decision.tobytes()),
+    )
     return Front(
         scenario=scenario,
         plans=kept,

@@ -56,6 +56,7 @@ The individual steps are also commands:
 python -m smart_building_optimization projection --out results/projection
 python -m smart_building_optimization roll --objective cost --block 20 --lookahead 8
 python -m smart_building_optimization select --periods 6 --grid-cost 2 --grid-risk 2
+python -m smart_building_optimization select --jobs 3 --gap 0.01
 python -m smart_building_optimization case-table --write docs/case-parameters.md
 python -m smart_building_optimization export-data --out exports/sample-data
 ```

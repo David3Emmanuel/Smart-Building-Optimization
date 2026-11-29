@@ -101,6 +101,8 @@ def build_parser() -> argparse.ArgumentParser:
                                help="start each grid cell from the previous cell's solution")
     select_parser.add_argument("--fronts", default="all",
                                help="comma-separated scenarios to build fronts for, or all")
+    select_parser.add_argument("--jobs", type=int, default=1,
+                               help="scenario fronts to run in parallel; warm start is disabled")
 
     table_parser = subparsers.add_parser(
         "case-table", help="print the parameter table with the provenance of every value"
@@ -163,6 +165,7 @@ def main(argv: list[str] | None = None) -> int:
             gap=args.gap,
             warm_start=args.warm_start,
             fronts=args.fronts,
+            jobs=args.jobs,
             directory=Path(args.out),
         )
 
