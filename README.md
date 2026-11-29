@@ -67,7 +67,11 @@ vectors, and writes the matrices and diagnostics as CSV. `roll` solves the full
 case in blocks. `select` generates the ε-constraint fronts, the minimax robust
 plan and the minimum-distance plan; its subproblems are bounded by
 `--time-limit` and `--gap`, and a plan the solver could not prove optimal is
-counted as unproven rather than silently accepted. `case-table` prints the
+counted as unproven rather than silently accepted. With `--jobs` the scenario
+fronts run in separate processes; warm start is disabled and each cell still
+terminates on its gap target, so the plans match a sequential run — under a
+wall-clock limit, contention can change which incumbent a cell reaches, which
+the reported gap covers. `case-table` prints the
 parameter table with the provenance of every value. `export-data` writes the
 sample data pack.
 
