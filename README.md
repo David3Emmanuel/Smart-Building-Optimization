@@ -17,7 +17,7 @@ with the research writing rather than copied here.
 | 1. Inventory and parameters | `InventoryLayer` | implemented — `data/case.py`, `model/layers.py::assemble_inventory` |
 | 2. Condition projection | `ProjectionLayer` | implemented — `model/degradation.py`, `model/layers.py::build_projection` |
 | 3. Intervention selection | `SelectionLayer` | implemented — `solve/selection.py`: the MILP, the ε-constraint front, the minimax plan and the minimum-distance plan; `solve/rolling.py` solves the full 25-year case in blocks |
-| 4. Decision support | `DecisionSupportLayer` | the plan, block and metric tables exist; the ranking, trade-off chart and dashboard are still to come |
+| 4. Decision support | `DecisionSupportLayer` | implemented — `report/decision.py` (ranking, cross-scenario table, regret) and `report/plots.py` (trade-off, schedule, one-page dashboard); `run` writes them under `decision/` |
 | Verification | `VerificationLayer` | enumeration against the MILP is in `tests/test_selection.py`; the three baselines and the sensitivity sweep are still to come |
 
 ## Layout
@@ -27,7 +27,9 @@ smart_building_optimization/
   data/      case.py (the case and the provenance of every value), items.py (the interface items)
   model/     degradation.py (Weibull fit, climate factor), layers.py (inventory and projection)
   solve/     selection.py (programme, front, minimax), rolling.py (block solve)
-  report/    formatting.py, report.py (tables and CSV writers), csvio.py, export.py (sample pack)
+  report/    formatting.py, report.py (tables and CSV writers), csvio.py,
+             decision.py (Layer 4 tables), plots.py (figures and dashboard),
+             export.py (sample pack)
   workflows.py    the workflows the CLI dispatches to
   cli.py          argument parsing only
 tests/       63 tests across data, model, solve, report and workflows
@@ -48,7 +50,10 @@ python -m smart_building_optimization run --out results/study
 the projection tables, then solves the horizon in rolling blocks for each
 objective and writes a summary with the plan, block log and metrics per
 objective. Use `--periods` for a quick run and `--objectives cost` for one
-objective.
+objective. The run also writes the decision-support pack under `decision/`:
+`dashboard.png` (ranking, trade-off, schedule and regret on one page),
+`ranking.csv`, `scenario_metrics.csv`, `regret.csv`, `schedule.csv` and
+`decision-support.md`.
 
 The individual steps are also commands:
 

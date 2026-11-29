@@ -9,8 +9,11 @@ from __future__ import annotations
 import time
 from pathlib import Path
 
+import numpy as np
+
 from .data.case import Case
 from .model.layers import assemble_inventory, build_projection
+from .report.decision import write_decision_support
 from .report.export import export_sample_data
 from .report.report import (
     format_projection,
@@ -212,6 +215,7 @@ def study_workflow(
         "| objective | cost | risk (reference) | carbon (reference) | unproven blocks | block time s |",
         "|---|---|---|---|---|---|",
     ]
+    decisions: dict[str, np.ndarray] = {}
     for objective in objectives:
         result = rolling_solve(
             inventory,
@@ -222,6 +226,7 @@ def study_workflow(
             lookahead=lookahead,
             options=SolveOptions(time_limit=time_limit, gap_rel=gap),
         )
+        decisions[objective] = result.decision
         print(format_roll(result, case), end="")
         for path in write_roll_csvs(result, case, directory / objective):
             print(f"wrote {path}")
@@ -241,6 +246,11 @@ def study_workflow(
     summary_path = directory / "summary.md"
     summary_path.write_text("\n".join(summary) + "\n", encoding="utf-8")
     print(f"wrote {summary_path}")
+
+    for path in write_decision_support(
+        case, inventory, projection, decisions, directory / "decision"
+    ):
+        print(f"wrote {path}")
     return 0
 
 
