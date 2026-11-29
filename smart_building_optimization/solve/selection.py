@@ -312,6 +312,7 @@ class Programme:
         weights: Weights = Weights(),
         floor_mode: str = "hard",
         envelope: bool = False,
+        bound_periods: int | None = None,
     ) -> None:
         if floor_mode not in ("hard", "soft"):
             raise ValueError("floor_mode must be hard or soft")
@@ -324,6 +325,9 @@ class Programme:
         self.weights = weights
         self.floor_mode = floor_mode
         self.envelope = envelope
+        self.bound_periods = bound_periods or self.periods
+        if not 1 <= self.bound_periods <= self.periods:
+            raise ValueError("bound_periods must lie within the horizon")
         self.initial = inventory.initial_state.probability
         self.problem = pulp.LpProblem("maintenance", pulp.LpMinimize)
 
@@ -575,9 +579,19 @@ class Programme:
             for i in range(components)
             for a in range(1, actions)
         )
+        # The envelope bounds cover the first ``bound_periods`` periods only, so
+        # a rolling block can bound its committed part while its look-ahead is
+        # free of the epsilon constraint.
+        bound_periods = self.bound_periods
+        self.cost_envelope = pulp.lpSum(
+            float(p.discount_factor**t) * float(p.cost[i, a]) * self.y[i, a, t]
+            for t in range(bound_periods)
+            for i in range(components)
+            for a in range(1, actions)
+        )
         if self.envelope:
             self.problem.addConstraint(
-                self.cost <= self.cost_bound, name="cost_envelope"
+                self.cost_envelope <= self.cost_bound, name="cost_envelope"
             )
 
         self.risk: dict[int, pulp.LpAffineExpression] = {}
@@ -598,9 +612,18 @@ class Programme:
                 for i in range(components)
                 for k in range(p.states)
             )
+            self.risk_envelope = pulp.lpSum(
+                float(p.consequence_weight[i])
+                * float(p.failure_probability[i, k])
+                * self.pi[s, i, t, k]
+                for t in range(1, bound_periods + 1)
+                for i in range(components)
+                for k in range(p.states)
+            )
             if self.envelope:
                 self.problem.addConstraint(
-                    self.risk[s] <= self.risk_bound[s], name=f"risk_envelope_{s}"
+                    self.risk_envelope <= self.risk_bound[s],
+                    name=f"risk_envelope_{s}",
                 )
             self.failure[s] = pulp.lpSum(
                 float(p.consequence_weight[i])

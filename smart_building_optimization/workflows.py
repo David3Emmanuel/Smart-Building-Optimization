@@ -13,6 +13,7 @@ import numpy as np
 
 from .data.case import Case
 from .model.layers import assemble_inventory, build_projection
+from .report.csvio import write_csv
 from .report.decision import write_decision_support
 from .report.export import export_sample_data
 from .report.report import (
@@ -25,6 +26,7 @@ from .report.report import (
 )
 from .solve.parallel import scenario_fronts
 from .solve.rolling import rolling_solve
+from .solve.rolling_front import rolling_front
 from .solve.selection import (
     OBJECTIVES,
     Front,
@@ -179,6 +181,107 @@ def select_workflow(
     for path in write_selection_csvs(
         case, built, robust, nearest, nearest_metrics, directory
     ):
+        print(f"wrote {path}")
+    return 0
+
+
+def roll_front_workflow(
+    case: Case,
+    *,
+    scenario: str,
+    periods: int | None,
+    block: int,
+    lookahead: int,
+    grid_cost: int,
+    grid_risk: int,
+    time_limit: float,
+    gap: float,
+    directory: Path,
+) -> int:
+    """The epsilon front solved by rolling blocks, written as CSV and markdown."""
+    if scenario not in case.scenarios:
+        print(f"unknown scenario {scenario!r}; choose from {', '.join(case.scenarios)}")
+        return 1
+    if periods:
+        case = case.with_changes(periods=periods)
+    inventory = assemble_inventory(case)
+    projection = build_projection(inventory, case)
+    options = SolveOptions(time_limit=time_limit, gap_rel=gap)
+    try:
+        result = rolling_front(
+            inventory,
+            projection,
+            case.scenarios.index(scenario),
+            n_cost=grid_cost,
+            n_risk=grid_risk,
+            block=block,
+            lookahead=lookahead,
+            options=options,
+        )
+    except InfeasibleInstance as error:
+        print(f"infeasible instance: {error}")
+        return 1
+
+    print(
+        f"Rolling front, scenario {scenario}, blocks of {block} periods "
+        f"with {lookahead} look-ahead, {result.solves} block solves "
+        f"({result.unproven} unproven)"
+    )
+    print(f"cost axis {result.cost_low:,.0f} - {result.cost_high:,.0f}; "
+          f"do-nothing risk {result.risk_high:.3f}; {len(result.plans)} plans")
+    print("| plan | cost | risk | carbon |")
+    print("|---|---|---|---|")
+    for index, plan in enumerate(result.plans, start=1):
+        print(f"| {index} | {plan.cost:,.0f} | {plan.risk:.3f} | {plan.carbon:,.0f} |")
+
+    directory.mkdir(parents=True, exist_ok=True)
+    written: list[Path] = []
+    front_path = directory / f"front_{scenario}.csv"
+    write_csv(
+        front_path,
+        ["plan", "cost", "risk", "carbon", "failure_cost"],
+        [
+            [index, f"{plan.cost:.6f}", f"{plan.risk:.10f}", f"{plan.carbon:.6f}",
+             f"{plan.failure_cost:.6f}"]
+            for index, plan in enumerate(result.plans)
+        ],
+    )
+    written.append(front_path)
+
+    if result.plans:
+        nearest = minimum_distance_plan(result)
+        plan_path = directory / "nearest_plan.csv"
+        write_csv(
+            plan_path,
+            ["component", "period", "action"],
+            [
+                [case.component_names[i], t + 1, case.actions[action]]
+                for i, row in enumerate(nearest.decision)
+                for t, action in enumerate(row)
+            ],
+        )
+        written.append(plan_path)
+
+    summary_path = directory / "front.md"
+    lines = [
+        f"# Rolling front, {scenario} scenario",
+        "",
+        f"Blocks of {block} committed periods with {lookahead} look-ahead; "
+        f"{result.solves} block solves, {result.unproven} unproven.",
+        f"Cost axis {result.cost_low:,.0f} to {result.cost_high:,.0f}; "
+        f"do-nothing risk {result.risk_high:.3f}.",
+        "",
+        "| plan | cost | risk | carbon | failure cost |",
+        "|---|---|---|---|---|",
+    ]
+    lines += [
+        f"| {index} | {plan.cost:,.0f} | {plan.risk:.3f} | {plan.carbon:,.0f} "
+        f"| {plan.failure_cost:,.0f} |"
+        for index, plan in enumerate(result.plans)
+    ]
+    summary_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    written.append(summary_path)
+    for path in written:
         print(f"wrote {path}")
     return 0
 

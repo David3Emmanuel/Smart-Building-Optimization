@@ -36,6 +36,7 @@ from .solve.selection import OBJECTIVES
 from .workflows import (
     export_workflow,
     projection_workflow,
+    roll_front_workflow,
     roll_workflow,
     select_workflow,
     study_workflow,
@@ -104,6 +105,19 @@ def build_parser() -> argparse.ArgumentParser:
     select_parser.add_argument("--jobs", type=int, default=1,
                                help="scenario fronts to run in parallel; warm start is disabled")
 
+    roll_front_parser = subparsers.add_parser(
+        "roll-front", help="the epsilon front solved by rolling blocks"
+    )
+    roll_front_parser.add_argument("--scenario", default="reference")
+    roll_front_parser.add_argument("--periods", type=int, default=None)
+    roll_front_parser.add_argument("--block", type=int, default=20)
+    roll_front_parser.add_argument("--lookahead", type=int, default=8)
+    roll_front_parser.add_argument("--grid-cost", type=int, default=4)
+    roll_front_parser.add_argument("--grid-risk", type=int, default=4)
+    roll_front_parser.add_argument("--time-limit", type=float, default=120.0)
+    roll_front_parser.add_argument("--gap", type=float, default=0.05)
+    roll_front_parser.add_argument("--out", default="results/roll-front")
+
     table_parser = subparsers.add_parser(
         "case-table", help="print the parameter table with the provenance of every value"
     )
@@ -166,6 +180,20 @@ def main(argv: list[str] | None = None) -> int:
             warm_start=args.warm_start,
             fronts=args.fronts,
             jobs=args.jobs,
+            directory=Path(args.out),
+        )
+
+    if args.command == "roll-front":
+        return roll_front_workflow(
+            case,
+            scenario=args.scenario,
+            periods=args.periods,
+            block=args.block,
+            lookahead=args.lookahead,
+            grid_cost=args.grid_cost,
+            grid_risk=args.grid_risk,
+            time_limit=args.time_limit,
+            gap=args.gap,
             directory=Path(args.out),
         )
 

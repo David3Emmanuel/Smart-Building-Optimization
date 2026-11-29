@@ -26,7 +26,8 @@ with the research writing rather than copied here.
 smart_building_optimization/
   data/      case.py (the case and the provenance of every value), items.py (the interface items)
   model/     degradation.py (Weibull fit, climate factor), layers.py (inventory and projection)
-  solve/     selection.py (programme, front, minimax), rolling.py (block solve)
+  solve/     selection.py (programme, front, minimax), rolling.py (block solve),
+             rolling_front.py (epsilon front in blocks), parallel.py (scenario fronts)
   report/    formatting.py, report.py (tables and CSV writers), csvio.py,
              decision.py (Layer 4 tables), plots.py (figures and dashboard),
              export.py (sample pack)
@@ -60,6 +61,7 @@ The individual steps are also commands:
 ```bash
 python -m smart_building_optimization projection --out results/projection
 python -m smart_building_optimization roll --objective cost --block 20 --lookahead 8
+python -m smart_building_optimization roll-front --block 20 --lookahead 8
 python -m smart_building_optimization select --periods 6 --grid-cost 2 --grid-risk 2
 python -m smart_building_optimization select --jobs 3 --gap 0.01
 python -m smart_building_optimization case-table --write docs/case-parameters.md
@@ -94,6 +96,13 @@ relaxation, not in the coupling, so decomposing by resource prices does not help
 two years of look-ahead solved but discarded, the next block re-solved from the
 condition the committed plan leaves behind. Each block's own gap is reported,
 and the assembled plan is scored once under the full horizon.
+
+`roll-front` applies the same idea to the ε-constraint front. A cell's cost and
+risk allowances are divided between blocks in the proportions the cheapest
+rolling plan spends them, and each block's envelope bounds cover only its
+committed periods, so the look-ahead is free of the ε constraint. The plans
+respect the cell's bounds by construction; the price is that they inherit the
+cheapest plan's temporal rhythm.
 
 ## Sample data pack
 
