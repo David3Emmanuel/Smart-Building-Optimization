@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from smart_building_optimization.data.case import default_case
-from smart_building_optimization.workflows import study_workflow
+from smart_building_optimization.workflows import check_workflow, study_workflow
 
 
 def test_the_study_run_writes_a_summary_and_plans(tmp_path, capsys):
@@ -29,3 +29,25 @@ def test_the_study_run_writes_a_summary_and_plans(tmp_path, capsys):
     assert "cost" in summary
     printed = capsys.readouterr().out
     assert "Rolling horizon" in printed
+
+
+def test_the_check_run_writes_the_comparison(tmp_path, capsys):
+    status = check_workflow(
+        default_case(),
+        scenario="reference",
+        periods=2,
+        block=20,
+        lookahead=8,
+        grid_cost=2,
+        grid_risk=2,
+        time_limit=30,
+        gap=0.01,
+        threshold=0.5,
+        directory=tmp_path,
+    )
+    assert status == 0
+    for name in ("checks.md", "baselines.csv", "plans.csv", "fronts.csv"):
+        assert (tmp_path / name).exists()
+    report = (tmp_path / "checks.md").read_text(encoding="utf-8")
+    assert "Risk-carbon rank correlation" in report
+    assert report in capsys.readouterr().out

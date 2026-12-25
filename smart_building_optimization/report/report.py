@@ -11,6 +11,7 @@ from typing import Iterable
 
 from ..data.case import Case
 from ..data.items import Projection
+from ..solve.baselines import ABLATED, CORRELATION_THRESHOLD, BaselineComparison
 from ..solve.rolling import RollingResult
 from ..solve.selection import OBJECTIVES, Front, PlanRecord, RobustPlan
 
@@ -467,3 +468,124 @@ def write_roll_csvs(result: RollingResult, case: Case, directory: Path) -> list[
     return written
 
 
+def _correlation_verdict(comparison: BaselineComparison) -> str:
+    result = comparison.correlation
+    if result.coefficient is None:
+        return (
+            f"Risk-carbon rank correlation: undetermined, the front has {result.plans} "
+            "plans or a constant axis."
+        )
+    verdict = (
+        "above the threshold, so the framework is reported as bi-objective in cost and risk"
+        if result.two_dimensional
+        else "not above the threshold, so carbon is kept as a third objective"
+    )
+    return (
+        f"Risk-carbon rank correlation: {result.coefficient:.3f} over {result.plans} "
+        f"non-dominated plans; threshold {CORRELATION_THRESHOLD}; {verdict}."
+    )
+
+
+def format_baselines(comparison: BaselineComparison, case: Case) -> str:
+    """The baseline comparison and the risk-carbon diagnostic (Sections 3.7.2-3.7.3)."""
+    scenario = comparison.scenario
+    base = comparison.plans["framework"].simulation.cost
+    lines = [
+        f"# Baseline comparison, {case.scenarios[scenario]} scenario, {case.periods} periods",
+        "",
+        "| plan | cost | cost vs framework | risk | carbon | interventions "
+        "| decisions changed | breach rate | cap breaches |",
+        "|---|---|---|---|---|---|---|---|---|",
+    ]
+    for name, plan in comparison.plans.items():
+        simulation = plan.simulation
+        difference = f"{100 * (simulation.cost / base - 1):+.1f}%" if base > 0 else "-"
+        lines.append(
+            f"| {name} | {_money(simulation.cost)} | {difference} "
+            f"| {float(simulation.risk[scenario]):.3f} "
+            f"| {_money(float(simulation.carbon[scenario]))} "
+            f"| {plan.breaches.interventions} | {comparison.changed_decisions(name)} "
+            f"| {100 * plan.breaches.rate:.1f}% | {plan.cap_breaches} |"
+        )
+    lines += [
+        "",
+        "Interventions breaching each constraint:",
+        "",
+        "| plan | budget | " + " | ".join(ABLATED) + " |",
+        "|---|---|" + "---|" * len(ABLATED),
+    ]
+    for name, plan in comparison.plans.items():
+        counts = plan.breaches.counts
+        lines.append(
+            f"| {name} | {counts['budget']} | "
+            + " | ".join(str(counts[key]) for key in ABLATED)
+            + " |"
+        )
+    lines += ["", _correlation_verdict(comparison), "", "Solver record:", ""]
+    for name, result in (
+        ("framework", comparison.framework_front), ("B2", comparison.ablated_front)
+    ):
+        lines.append(
+            f"- {name} front: {len(result.plans)} non-dominated plans from "
+            f"{result.feasible_solves} grid cells that returned one; "
+            f"{result.solves} solves, {result.unproven} stopped before their gap target."
+        )
+    gaps = ", ".join(
+        "-" if run.gap is None else f"{100 * run.gap:.2f}%"
+        for run in comparison.cost_only_blocks
+    )
+    lines.append(f"- B3 gap per block: {gaps}.")
+    return "\n".join(lines) + "\n"
+
+
+def write_baseline_files(
+    comparison: BaselineComparison, case: Case, directory: Path
+) -> list[Path]:
+    """Write the comparison, the schedules and the two fronts."""
+    scenario = comparison.scenario
+    written = [
+        directory / "checks.md",
+        directory / "baselines.csv",
+        directory / "plans.csv",
+        directory / "fronts.csv",
+    ]
+    directory.mkdir(parents=True, exist_ok=True)
+    written[0].write_text(format_baselines(comparison, case), encoding="utf-8")
+    write_csv(
+        written[1],
+        ["plan", "cost", "risk", "carbon", "interventions", "decisions_changed",
+         "breach_rate", "cap_breaches", "budget", *ABLATED],
+        [
+            [name, f"{plan.simulation.cost:.6f}",
+             f"{plan.simulation.risk[scenario]:.10f}",
+             f"{plan.simulation.carbon[scenario]:.6f}",
+             plan.breaches.interventions, comparison.changed_decisions(name),
+             f"{plan.breaches.rate:.6f}", plan.cap_breaches,
+             plan.breaches.counts["budget"],
+             *(plan.breaches.counts[key] for key in ABLATED)]
+            for name, plan in comparison.plans.items()
+        ],
+    )
+    write_csv(
+        written[2],
+        ["plan", "component", "period", "action"],
+        [
+            [name, case.component_names[i], t + 1, case.actions[action]]
+            for name, plan in comparison.plans.items()
+            for i, row in enumerate(plan.decision)
+            for t, action in enumerate(row)
+        ],
+    )
+    write_csv(
+        written[3],
+        ["front", "plan", "cost", "risk", "carbon"],
+        [
+            [name, index, f"{plan.cost:.6f}", f"{plan.risk:.10f}", f"{plan.carbon:.6f}"]
+            for name, result in (
+                ("framework", comparison.framework_front),
+                ("B2", comparison.ablated_front),
+            )
+            for index, plan in enumerate(result.plans)
+        ],
+    )
+    return written

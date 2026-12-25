@@ -17,13 +17,16 @@ from .report.csvio import write_csv
 from .report.decision import write_decision_support
 from .report.export import export_sample_data
 from .report.report import (
+    format_baselines,
     format_projection,
     format_roll,
     format_selection,
+    write_baseline_files,
     write_projection_csvs,
     write_roll_csvs,
     write_selection_csvs,
 )
+from .solve.baselines import compare_baselines
 from .solve.parallel import scenario_fronts
 from .solve.rolling import rolling_solve
 from .solve.rolling_front import rolling_front
@@ -282,6 +285,49 @@ def roll_front_workflow(
     summary_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
     written.append(summary_path)
     for path in written:
+        print(f"wrote {path}")
+    return 0
+
+
+def check_workflow(
+    case: Case,
+    *,
+    scenario: str,
+    periods: int | None,
+    block: int,
+    lookahead: int,
+    grid_cost: int,
+    grid_risk: int,
+    time_limit: float,
+    gap: float,
+    threshold: float,
+    directory: Path,
+) -> int:
+    """Compare the framework with B1 to B3 and run the risk-carbon diagnostic."""
+    if scenario not in case.scenarios:
+        print(f"unknown scenario {scenario!r}; choose from {', '.join(case.scenarios)}")
+        return 1
+    if periods:
+        case = case.with_changes(periods=periods)
+    inventory = assemble_inventory(case)
+    projection = build_projection(inventory, case)
+    try:
+        comparison = compare_baselines(
+            inventory,
+            projection,
+            case.scenarios.index(scenario),
+            n_cost=grid_cost,
+            n_risk=grid_risk,
+            block=block,
+            lookahead=lookahead,
+            threshold=threshold,
+            options=SolveOptions(time_limit=time_limit, gap_rel=gap),
+        )
+    except InfeasibleInstance as error:
+        print(f"infeasible instance: {error}")
+        return 1
+    print(format_baselines(comparison, case), end="")
+    for path in write_baseline_files(comparison, case, directory):
         print(f"wrote {path}")
     return 0
 

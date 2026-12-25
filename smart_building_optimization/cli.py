@@ -15,6 +15,9 @@
     The epsilon-constraint fronts, the minimax robust plan and the
     minimum-distance plan.
 
+``check``
+    The baselines B1 to B3 and the risk-carbon diagnostic of Section 3.7.
+
 ``case-table``
     The parameter table with the provenance of every value.
 
@@ -32,8 +35,10 @@ from pathlib import Path
 
 from .data.case import default_case
 from .report.report import format_case_table
+from .solve.baselines import REPAIR_THRESHOLD
 from .solve.selection import OBJECTIVES
 from .workflows import (
+    check_workflow,
     export_workflow,
     projection_workflow,
     roll_front_workflow,
@@ -118,6 +123,22 @@ def build_parser() -> argparse.ArgumentParser:
     roll_front_parser.add_argument("--gap", type=float, default=0.05)
     roll_front_parser.add_argument("--out", default="results/roll-front")
 
+    check_parser = subparsers.add_parser(
+        "check", help="compare the framework with B1 to B3 and test risk against carbon"
+    )
+    check_parser.add_argument("--scenario", default="reference")
+    check_parser.add_argument("--periods", type=int, default=None)
+    check_parser.add_argument("--block", type=int, default=20,
+                              help="periods per block; a shorter horizon is solved directly")
+    check_parser.add_argument("--lookahead", type=int, default=8)
+    check_parser.add_argument("--grid-cost", type=int, default=4)
+    check_parser.add_argument("--grid-risk", type=int, default=4)
+    check_parser.add_argument("--time-limit", type=float, default=120.0)
+    check_parser.add_argument("--gap", type=float, default=0.05)
+    check_parser.add_argument("--threshold", type=float, default=REPAIR_THRESHOLD,
+                              help="failure probability at which B1 repairs")
+    check_parser.add_argument("--out", default="results/check")
+
     table_parser = subparsers.add_parser(
         "case-table", help="print the parameter table with the provenance of every value"
     )
@@ -194,6 +215,21 @@ def main(argv: list[str] | None = None) -> int:
             grid_risk=args.grid_risk,
             time_limit=args.time_limit,
             gap=args.gap,
+            directory=Path(args.out),
+        )
+
+    if args.command == "check":
+        return check_workflow(
+            case,
+            scenario=args.scenario,
+            periods=args.periods,
+            block=args.block,
+            lookahead=args.lookahead,
+            grid_cost=args.grid_cost,
+            grid_risk=args.grid_risk,
+            time_limit=args.time_limit,
+            gap=args.gap,
+            threshold=args.threshold,
             directory=Path(args.out),
         )
 
