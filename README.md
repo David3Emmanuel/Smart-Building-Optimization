@@ -12,13 +12,13 @@ with the research writing rather than copied here.
 
 ## Status
 
-| Layer | SysML part | State |
-|---|---|---|
-| 1. Inventory and parameters | `InventoryLayer` | implemented — `data/case.py`, `model/layers.py::assemble_inventory` |
-| 2. Condition projection | `ProjectionLayer` | implemented — `model/degradation.py`, `model/layers.py::build_projection` |
-| 3. Intervention selection | `SelectionLayer` | implemented — `solve/selection.py`: the MILP, the ε-constraint front, the minimax plan and the minimum-distance plan; `solve/rolling.py` solves the full 25-year case in blocks |
-| 4. Decision support | `DecisionSupportLayer` | implemented — `report/decision.py` (ranking, cross-scenario table, regret) and `report/plots.py` (trade-off, schedule, one-page dashboard); `run` writes them under `decision/` |
-| Verification | `VerificationLayer` | enumeration against the MILP is in `tests/test_selection.py`; the three baselines and the sensitivity sweep are still to come |
+| Layer                       | SysML part             | State                                                                                                                                                                                                     |
+| --------------------------- | ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1. Inventory and parameters | `InventoryLayer`       | implemented — `data/case.py`, `model/layers.py::assemble_inventory`                                                                                                                                       |
+| 2. Condition projection     | `ProjectionLayer`      | implemented — `model/degradation.py`, `model/layers.py::build_projection`                                                                                                                                 |
+| 3. Intervention selection   | `SelectionLayer`       | implemented — `solve/selection.py`: the MILP, the ε-constraint front, the minimax plan and the minimum-distance plan; `solve/rolling.py` solves the full 25-year case in blocks                           |
+| 4. Decision support         | `DecisionSupportLayer` | implemented — `report/decision.py` (ranking, cross-scenario table, regret) and `report/plots.py` (trade-off, schedule, one-page dashboard); `run` writes them under `decision/`                           |
+| Verification                | `VerificationLayer`    | enumeration against the MILP is in `tests/test_selection.py`; the three baselines and the risk-carbon diagnostic are in `solve/baselines.py` and run with `check`; the sensitivity sweep is still to come |
 
 ## Layout
 
@@ -27,13 +27,14 @@ smart_building_optimization/
   data/      case.py (the case and the provenance of every value), items.py (the interface items)
   model/     degradation.py (Weibull fit, climate factor), layers.py (inventory and projection)
   solve/     selection.py (programme, front, minimax), rolling.py (block solve),
-             rolling_front.py (epsilon front in blocks), parallel.py (scenario fronts)
+             rolling_front.py (epsilon front in blocks), parallel.py (scenario fronts),
+             baselines.py (B1 to B3, breach rate, risk-carbon correlation)
   report/    formatting.py, report.py (tables and CSV writers), csvio.py,
              decision.py (Layer 4 tables), plots.py (figures and dashboard),
              export.py (sample pack)
   workflows.py    the workflows the CLI dispatches to
   cli.py          argument parsing only
-tests/       63 tests across data, model, solve, report and workflows
+tests/       tests across data, model, solve, report and workflows
 docs/        case-parameters.md (generated: every value with its provenance)
 exports/     sample-data (the pack the client fills with sourced data)
 ```
@@ -64,6 +65,7 @@ python -m smart_building_optimization roll --objective cost --block 20 --lookahe
 python -m smart_building_optimization roll-front --block 20 --lookahead 8
 python -m smart_building_optimization select --periods 6 --grid-cost 2 --grid-risk 2
 python -m smart_building_optimization select --jobs 3 --gap 0.01
+python -m smart_building_optimization check --periods 4 --grid-cost 4 --grid-risk 20
 python -m smart_building_optimization case-table --write docs/case-parameters.md
 python -m smart_building_optimization export-data --out exports/sample-data
 ```
@@ -103,6 +105,23 @@ rolling plan spends them, and each block's envelope bounds cover only its
 committed periods, so the look-ahead is free of the ε constraint. The plans
 respect the cell's bounds by construction; the price is that they inherit the
 cheapest plan's temporal rhythm.
+
+## Baselines and the risk-carbon diagnostic
+
+`check` compares the framework plan with the three baselines of Section 3.7.2 and
+writes `checks.md`, `baselines.csv`, `plans.csv` and `fronts.csv`. B1 repairs a
+component once its failure probability passes one half. B2 drops the labour,
+material, window and zone constraints. B3 minimises cost alone. The framework and
+B2 plans are each the minimum-distance plan of their own front. The breach rate is
+the share of a plan's interventions that violate one of the four constraints B2
+drops; where a period exceeds a shared limit, every intervention drawing on it
+counts.
+
+The same run reports the rank correlation of risk and carbon over the framework's
+front. The risk axis runs from zero to the do-nothing risk, far above the risk of
+any plan that meets the floors, so a coarse `--grid-risk` can leave one plan on
+the front. The correlation is then undetermined, and the framework plan can
+coincide with B3 because of the grid alone.
 
 ## Sample data pack
 
