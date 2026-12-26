@@ -154,7 +154,8 @@ def run_stored(
     path = directory / f"{variation.name}.pkl"
     if path.exists():
         return load(path)
-    result = run_variation(variation, settings, ablate)
+    parts = directory / "parts" / variation.name
+    result = run_variation(variation, replace(settings, store=parts), ablate)
     directory.mkdir(parents=True, exist_ok=True)
     temporary = path.with_suffix(".tmp")
     with temporary.open("wb") as handle:

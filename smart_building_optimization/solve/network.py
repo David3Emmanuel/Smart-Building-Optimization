@@ -419,6 +419,13 @@ def _silent() -> highspy.Highs:
     return solver
 
 
+def _run(solver: highspy.Highs) -> None:
+    """Run the solver. A run it could not finish must not pass for an answer."""
+    status = solver.run()
+    if status == highspy.HighsStatus.kError:
+        raise MemoryError(f"the solver failed: {solver.getModelStatus()}")
+
+
 class _Master:
     """The restricted master problem of the column generation."""
 
@@ -546,7 +553,7 @@ class _Master:
         smoothing = 0.6
         while True:
             self.iterations += 1
-            self.solver.run()
+            _run(self.solver)
             solution = self.solver.getSolution()
             master = self.solver.getInfo().objective_function_value
             price = np.maximum(0.0, -np.array(solution.row_dual[: self.rows]))
@@ -758,8 +765,9 @@ class _Master:
         solver = _silent()
         solver.setOptionValue("time_limit", max(1.0, time_limit))
         solver.setOptionValue("mip_rel_gap", gap)
-        solver.passModel(model)
-        solver.run()
+        if solver.passModel(model) == highspy.HighsStatus.kError:
+            raise MemoryError("the solver could not load the programme")
+        _run(solver)
         info = solver.getInfo()
         status = solver.getModelStatus()
         if status == highspy.HighsModelStatus.kInfeasible:

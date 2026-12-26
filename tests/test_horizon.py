@@ -60,3 +60,38 @@ def test_an_ideal_solve_without_a_plan_falls_back_to_the_front(study, monkeypatc
         assert again.ideal[s, "risk"] == min(p.risk for p in study.fronts[s].plans)
         assert again.ideal_bounds[s, "risk"] <= again.ideal[s, "risk"] + 1e-9
     assert again.robust.has_solution
+
+
+def test_an_interrupted_study_resumes_from_its_parts(tmp_path, monkeypatch):
+    case = default_case().with_changes(periods=3)
+    inventory = assemble_inventory(case)
+    projection = build_projection(inventory, case)
+    settings = Settings(n_cost=2, n_risk=2, store=tmp_path)
+    first = horizon.exact_fronts(inventory, projection, (0,), settings=settings)[0]
+
+    def solved_again(self, *args, **kwargs):
+        raise AssertionError("a stored part was solved again")
+
+    monkeypatch.setattr(horizon.NetworkProgramme, "solve", solved_again)
+    # Built afresh, as a new run would, and with one input changed.
+    inventory = assemble_inventory(case)
+    projection = build_projection(inventory, case)
+    again = horizon.exact_fronts(inventory, projection, (0,), settings=settings)[0]
+    assert [p.cost for p in again.plans] == [p.cost for p in first.plans]
+    with pytest.raises(AssertionError, match="solved again"):
+        horizon.exact_fronts(
+            inventory, projection, (0,), settings=horizon.replace(settings, gap=1e-2)
+        )
+
+
+def _short_of_memory_once(path):
+    if not path.exists():
+        path.touch()
+        raise MemoryError
+    return "solved"
+
+
+def test_a_part_that_runs_out_of_memory_is_tried_again(tmp_path, monkeypatch):
+    monkeypatch.setattr(horizon, "MEMORY_WAIT", 0.0)
+    job = (_short_of_memory_once, tmp_path / "tried", None)
+    assert horizon._solve_part(job) == "solved"

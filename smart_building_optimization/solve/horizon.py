@@ -7,9 +7,14 @@ plan and the minimum-distance plan of a case in one object.
 
 from __future__ import annotations
 
+import hashlib
+import io
+import pickle
+import time
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass, field, replace
 from multiprocessing import get_context
+from pathlib import Path
 
 import numpy as np
 
@@ -28,11 +33,17 @@ from .selection import (
 )
 
 NO_FLOORS = Weights(condition_floor=False, comfort=False)
+MEMORY_WAIT = 60.0
+MEMORY_ATTEMPTS = 30
 
 
 @dataclass(frozen=True)
 class Settings:
-    """The grid and the solver effort of a study."""
+    """The grid and the solver effort of a study.
+
+    With ``store`` set, each finished part is saved there and read back when an
+    interrupted study is run again.
+    """
 
     n_cost: int = 10
     n_risk: int = 10
@@ -43,6 +54,7 @@ class Settings:
     anchor_time_limit: float = 240.0
     jobs: int = 1
     discount_all: bool = False
+    store: Path | None = None
 
 
 @dataclass
@@ -152,11 +164,47 @@ def _solve_column(task):
     return plans, gaps, solves, infeasible, unresolved
 
 
-def _map(function, tasks, jobs: int) -> list:
-    if jobs <= 1:
-        return [function(task) for task in tasks]
-    with ProcessPoolExecutor(jobs, mp_context=get_context("spawn")) as pool:
-        return list(pool.map(function, tasks))
+def _part_name(function, task) -> str:
+    """A name that changes with any input of the task."""
+    buffer = io.BytesIO()
+    pickler = pickle.Pickler(buffer, protocol=5)
+    pickler.fast = True  # equal values give equal bytes, shared or not
+    pickler.dump(task)
+    digest = hashlib.sha256(buffer.getvalue()).hexdigest()[:16]
+    return f"{function.__name__.strip('_')}-{digest}.pkl"
+
+
+def _solve_part(job):
+    """One task, read from the store when it is there, retried when memory is short."""
+    function, task, store = job
+    path = store / _part_name(function, task) if store else None
+    if path and path.exists():
+        with path.open("rb") as handle:
+            return pickle.load(handle)
+    for attempt in range(MEMORY_ATTEMPTS):
+        try:
+            result = function(task)
+            break
+        except MemoryError:
+            if attempt == MEMORY_ATTEMPTS - 1:
+                raise
+            time.sleep(MEMORY_WAIT)
+    if path:
+        store.mkdir(parents=True, exist_ok=True)
+        temporary = path.with_suffix(".tmp")
+        with temporary.open("wb") as handle:
+            pickle.dump(result, handle)
+        temporary.replace(path)
+    return result
+
+
+def _map(function, tasks, settings: Settings) -> list:
+    # The store stays out of the task, so moving it does not change the names.
+    jobs = [(function, task, settings.store) for task in tasks]
+    if settings.jobs <= 1:
+        return [_solve_part(job) for job in jobs]
+    with ProcessPoolExecutor(settings.jobs, mp_context=get_context("spawn")) as pool:
+        return list(pool.map(_solve_part, jobs))
 
 
 def exact_fronts(
@@ -168,10 +216,11 @@ def exact_fronts(
     settings: Settings = Settings(),
 ) -> dict[int, ExactFront]:
     """The epsilon-constraint front of each scenario over the whole horizon."""
+    plain = replace(settings, store=None)
     anchors = _map(
         _solve_anchor,
-        [(inventory, projection, s, "cost", weights, settings) for s in scenarios],
-        settings.jobs,
+        [(inventory, projection, s, "cost", weights, plain) for s in scenarios],
+        settings,
     )
     for s, (cheapest, outcome) in zip(scenarios, anchors):
         if cheapest is None:
@@ -185,11 +234,11 @@ def exact_fronts(
         risks = np.linspace(cheapest.risk * (1 + 1e-9), 0.0, settings.n_risk)
         for cost_bound in np.linspace(1.0, 2.0, settings.n_cost) * cheapest.cost:
             tasks.append(
-                (inventory, projection, s, weights, settings,
+                (inventory, projection, s, weights, plain,
                  float(cost_bound) * (1 + 1e-9), risks, scale)
             )
             owners.append(s)
-    columns = _map(_solve_column, tasks, settings.jobs)
+    columns = _map(_solve_column, tasks, settings)
 
     fronts = {}
     for s, (cheapest, cheapest_outcome) in zip(scenarios, anchors):
@@ -259,11 +308,11 @@ def conclude(
     """The anchors, the robust plan and the minimum-distance plan, given the fronts."""
     # The ideal is the minimum under the hard constraints alone (Section 3.4.4).
     keys = [(s, name) for s in projections for name in OBJECTIVES]
-    effort = replace(settings, time_limit=settings.anchor_time_limit)
+    effort = replace(settings, time_limit=settings.anchor_time_limit, store=None)
     solved = _map(
         _solve_anchor,
         [(inventory, projection, s, name, NO_FLOORS, effort) for s, name in keys],
-        settings.jobs,
+        settings,
     )
     # A solve that ran out of time without a plan takes the best plan on the front,
     # which meets the same constraints; ``ideal_bounds`` shows how loose that is.

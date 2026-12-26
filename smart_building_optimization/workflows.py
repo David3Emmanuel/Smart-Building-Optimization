@@ -7,6 +7,7 @@ here, so the same flow can be called from a notebook or a test.
 from __future__ import annotations
 
 import time
+from dataclasses import replace
 from pathlib import Path
 
 import numpy as np
@@ -351,7 +352,8 @@ def horizon_workflow(case: Case, settings: Settings, directory: Path) -> int:
     inventory = assemble_inventory(case)
     projection = build_projection(inventory, case)
     same_rule = conclude(
-        inventory, projection, result.study.fronts, projections=(0,), settings=settings
+        inventory, projection, result.study.fronts, projections=(0,),
+        settings=replace(settings, store=directory / "parts" / "same-rule"),
     ).robust
     evaluate = NetworkProgramme(
         inventory, projection, scenarios=(0, 1, 2), floor_mode="soft"
