@@ -6,7 +6,8 @@ import pytest
 
 from smart_building_optimization.data.case import default_case
 from smart_building_optimization.model.layers import assemble_inventory, build_projection
-from smart_building_optimization.solve.horizon import Settings, study_case
+from smart_building_optimization.solve import horizon
+from smart_building_optimization.solve.horizon import Settings, conclude, study_case
 
 
 @pytest.fixture(scope="module")
@@ -40,3 +41,22 @@ def test_the_robust_value_is_the_largest_regret(study):
 
 def test_the_nearest_plan_is_on_the_reference_front(study):
     assert any(study.nearest is plan for plan in study.fronts[0].plans)
+
+
+def test_an_ideal_solve_without_a_plan_falls_back_to_the_front(study, monkeypatch):
+    solve_anchor = horizon._solve_anchor
+
+    def without_risk_plans(task):
+        plan, outcome = solve_anchor(task)
+        return (None if task[3] == "risk" else plan), outcome
+
+    monkeypatch.setattr(horizon, "_solve_anchor", without_risk_plans)
+    case = default_case().with_changes(periods=4)
+    inventory = assemble_inventory(case)
+    again = conclude(
+        inventory, build_projection(inventory, case), study.fronts, settings=study.settings
+    )
+    for s in (1, 2):
+        assert again.ideal[s, "risk"] == min(p.risk for p in study.fronts[s].plans)
+        assert again.ideal_bounds[s, "risk"] <= again.ideal[s, "risk"] + 1e-9
+    assert again.robust.has_solution

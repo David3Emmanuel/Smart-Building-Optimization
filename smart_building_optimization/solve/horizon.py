@@ -100,11 +100,12 @@ def _solve_anchor(task):
     outcome = programme.solve(
         {_metric(name, scenario): 1.0}, gap=settings.gap, time_limit=settings.time_limit
     )
-    if not outcome.has_solution:
+    if outcome.status == "infeasible":
         raise InfeasibleInstance(
             f"no plan when minimising {name} under scenario {scenario}: {outcome.status}"
         )
-    return _record(programme, outcome, scenario), outcome
+    plan = _record(programme, outcome, scenario) if outcome.has_solution else None
+    return plan, outcome
 
 
 def _solve_column(task):
@@ -172,6 +173,11 @@ def exact_fronts(
         [(inventory, projection, s, "cost", weights, settings) for s in scenarios],
         settings.jobs,
     )
+    for s, (cheapest, outcome) in zip(scenarios, anchors):
+        if cheapest is None:
+            raise InfeasibleInstance(
+                f"no plan when minimising cost under scenario {s}: {outcome.status}"
+            )
     tasks, owners = [], []
     for s, (cheapest, _) in zip(scenarios, anchors):
         scale = {name: max(getattr(cheapest, name), 1e-9) for name in OBJECTIVES}
@@ -259,8 +265,13 @@ def conclude(
         [(inventory, projection, s, name, NO_FLOORS, effort) for s, name in keys],
         settings.jobs,
     )
+    # A solve that ran out of time without a plan takes the best plan on the front,
+    # which meets the same constraints; ``ideal_bounds`` shows how loose that is.
     ideal = {
-        (s, name): getattr(plan, name) for (s, name), (plan, _) in zip(keys, solved)
+        (s, name): getattr(plan, name)
+        if plan is not None
+        else min(getattr(p, name) for p in fronts[s].plans)
+        for (s, name), (plan, _) in zip(keys, solved)
     }
     nadir = {(s, name): fronts[s].nadir()[name] for s, name in keys}
     programme = NetworkProgramme(
