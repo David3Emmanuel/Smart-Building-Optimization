@@ -7,7 +7,7 @@ name = "smart-building-optimization"
 version = "0.1.0"
 description = "Maintenance and renewal scheduling framework for a building under climate uncertainty"
 requires-python = ">=3.11"
-dependencies = ["numpy", "scipy", "pulp", "highspy", "openpyxl"]
+dependencies = ["numpy", "scipy", "pulp", "highspy", "openpyxl", "matplotlib"]
 
 [project.optional-dependencies]
 dev = ["pytest"]

@@ -12,13 +12,13 @@ with the research writing rather than copied here.
 
 ## Status
 
-| Layer                       | SysML part             | State                                                                                                                                                                                                     |
-| --------------------------- | ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1. Inventory and parameters | `InventoryLayer`       | implemented — `data/case.py`, `model/layers.py::assemble_inventory`                                                                                                                                       |
-| 2. Condition projection     | `ProjectionLayer`      | implemented — `model/degradation.py`, `model/layers.py::build_projection`                                                                                                                                 |
-| 3. Intervention selection   | `SelectionLayer`       | implemented — `solve/selection.py`: the MILP, the ε-constraint front, the minimax plan and the minimum-distance plan; `solve/rolling.py` solves the full 25-year case in blocks                           |
-| 4. Decision support         | `DecisionSupportLayer` | implemented — `report/decision.py` (ranking, cross-scenario table, regret) and `report/plots.py` (trade-off, schedule, one-page dashboard); `run` writes them under `decision/`                           |
-| Verification                | `VerificationLayer`    | enumeration against the MILP is in `tests/test_selection.py`; the three baselines and the risk-carbon diagnostic are in `solve/baselines.py` and run with `check`; the sensitivity sweep is still to come |
+| Layer                       | SysML part             | State                                                                                                                                                                                                                                       |
+| --------------------------- | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1. Inventory and parameters | `InventoryLayer`       | implemented — `data/case.py`, `model/layers.py::assemble_inventory`                                                                                                                                                                         |
+| 2. Condition projection     | `ProjectionLayer`      | implemented — `model/degradation.py`, `model/layers.py::build_projection`                                                                                                                                                                   |
+| 3. Intervention selection   | `SelectionLayer`       | implemented — `solve/selection.py`: the MILP, the ε-constraint front, the minimax plan and the minimum-distance plan; `solve/rolling.py` solves the full 25-year case in blocks                                                             |
+| 4. Decision support         | `DecisionSupportLayer` | implemented — `report/decision.py` (ranking, cross-scenario table, regret) and `report/plots.py` (trade-off, schedule, one-page dashboard); `run` writes them under `decision/`                                                             |
+| Verification                | `VerificationLayer`    | enumeration against the MILP is in `tests/test_selection.py`; the three baselines and the risk-carbon diagnostic are in `solve/baselines.py` and run with `check`; the sensitivity sweep is in `solve/sensitivity.py` and runs with `sweep` |
 
 ## Layout
 
@@ -28,9 +28,11 @@ smart_building_optimization/
   model/     degradation.py (Weibull fit, climate factor), layers.py (inventory and projection)
   solve/     selection.py (programme, front, minimax), rolling.py (block solve),
              rolling_front.py (epsilon front in blocks), parallel.py (scenario fronts),
-             baselines.py (B1 to B3, breach rate, risk-carbon correlation)
+             baselines.py (B1 to B3, breach rate, risk-carbon correlation),
+             network.py (the whole horizon with a proven gap), horizon.py (the full study),
+             sensitivity.py (the sweep)
   report/    formatting.py, report.py (tables and CSV writers), csvio.py,
-             decision.py (Layer 4 tables), plots.py (figures and dashboard),
+             study.py (the results tables and figures), decision.py (Layer 4 tables), plots.py (figures and dashboard),
              export.py (sample pack)
   workflows.py    the workflows the CLI dispatches to
   cli.py          argument parsing only
@@ -65,6 +67,8 @@ python -m smart_building_optimization roll --objective cost --block 20 --lookahe
 python -m smart_building_optimization roll-front --block 20 --lookahead 8
 python -m smart_building_optimization select --periods 6 --grid-cost 2 --grid-risk 2
 python -m smart_building_optimization select --jobs 3 --gap 0.01
+python -m smart_building_optimization horizon --out results/horizon
+python -m smart_building_optimization sweep --out results/sweep
 python -m smart_building_optimization check --periods 4 --grid-cost 4 --grid-risk 20
 python -m smart_building_optimization case-table --write docs/case-parameters.md
 python -m smart_building_optimization export-data --out exports/sample-data
@@ -86,7 +90,25 @@ sample data pack.
 
 `results/` is not tracked.
 
+## The whole horizon
+
+`horizon` produces the thesis results. It solves all 25 years at once and reports
+a proven gap for every plan. Doing nothing and routine maintenance scale the same
+deterioration step, so a component's condition between two repairs or replacements
+depends only on how many quarters of each it has had. Its schedule is then a path
+through a network of exact condition states, solved by column generation and a
+final mixed-integer programme. The cheapest 25-year plan is proved optimal in
+under a minute.
+
+The full run takes two to three hours with two processes on a four-core laptop. `sweep`
+repeats it on a coarser grid for each variation of Section 3.7.4 and takes most of
+a day. Both store their results and resume. Change `--out` if the settings or the
+case change, because a stored result is reused as it is.
+
 ## Rolling horizon
+
+The rolling commands came first and are kept for comparison. Their blocks are not
+proved optimal.
 
 At the full 25-year horizon the direct programme cannot prove anything useful: a
 two-minute solve leaves a 76% gap, and even a single component over 100 periods

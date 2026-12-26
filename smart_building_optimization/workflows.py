@@ -16,6 +16,7 @@ from .model.layers import assemble_inventory, build_projection
 from .report.csvio import write_csv
 from .report.decision import write_decision_support
 from .report.export import export_sample_data
+from .report.study import StudyReport, sensitivity_table
 from .report.report import (
     format_baselines,
     format_projection,
@@ -27,9 +28,12 @@ from .report.report import (
     write_selection_csvs,
 )
 from .solve.baselines import compare_baselines
+from .solve.horizon import Settings, conclude
+from .solve.network import NetworkProgramme
 from .solve.parallel import scenario_fronts
 from .solve.rolling import rolling_solve
 from .solve.rolling_front import rolling_front
+from .solve.sensitivity import Variation, run_stored, variations
 from .solve.selection import (
     OBJECTIVES,
     Front,
@@ -329,6 +333,60 @@ def check_workflow(
     print(format_baselines(comparison, case), end="")
     for path in write_baseline_files(comparison, case, directory):
         print(f"wrote {path}")
+    return 0
+
+
+def horizon_workflow(case: Case, settings: Settings, directory: Path) -> int:
+    """The study over the whole horizon, with every table and figure of Chapter 4.
+
+    The robust plan and the reference-optimised plan come from the same minimax
+    rule, so the difference between them is the effect of the climate alone.
+    """
+    base = Variation("base", "base", "-", case)
+    result = run_stored(base, settings, directory)
+    if result.failure:
+        print(f"infeasible instance: {result.failure}")
+        return 1
+    report = StudyReport(result)
+    inventory = assemble_inventory(case)
+    projection = build_projection(inventory, case)
+    same_rule = conclude(
+        inventory, projection, result.study.fronts, projections=(0,), settings=settings
+    ).robust
+    evaluate = NetworkProgramme(
+        inventory, projection, scenarios=(0, 1, 2), floor_mode="soft"
+    ).evaluate
+    robust = result.study.robust.decision
+    lines = ["\n## Climate effect under one rule\n"]
+    for label, decision in (("reference only", same_rule.decision), ("robust", robust)):
+        values = evaluate(decision)
+        lines.append(
+            f"- {label}: cost {values['cost'] / 1e6:,.1f} M, risk under the high "
+            f"scenario {values['risk', 2]:.2f}, carbon {values['carbon', 2] / 1e3:,.0f} t"
+        )
+    moved = int(np.sum(same_rule.decision != robust))
+    lines.append(f"- component-quarters that differ: {moved} of {robust.size}\n")
+    text = report.tables() + "\n".join(lines)
+    path = directory / "results.md"
+    path.write_text(text, encoding="utf-8")
+    for written in (path, *report.figures(directory)):
+        print(f"wrote {written}")
+    return 0
+
+
+def sweep_workflow(case: Case, settings: Settings, directory: Path) -> int:
+    """The sensitivity sweep of Section 3.7.4. A repeated call resumes it."""
+    base = run_stored(Variation("base", "base", "-", case), settings, directory)
+    if base.failure:
+        print(f"infeasible instance: {base.failure}")
+        return 1
+    rows = [(None, base)]
+    for variation in variations(case):
+        rows.append((variation, run_stored(variation, settings, directory)))
+        print(f"{variation.name}: {rows[-1][1].failure or 'done'}", flush=True)
+    path = directory / "sweep.md"
+    path.write_text(sensitivity_table(base, rows), encoding="utf-8")
+    print(f"wrote {path}")
     return 0
 
 

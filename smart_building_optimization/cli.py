@@ -15,6 +15,13 @@
     The epsilon-constraint fronts, the minimax robust plan and the
     minimum-distance plan.
 
+``horizon``
+    The full study solved over the whole horizon with proven gaps: the fronts,
+    the robust plan, the baselines, and the tables and figures of Chapter 4.
+
+``sweep``
+    The sensitivity sweep of Section 3.7.4. It stores each variation and resumes.
+
 ``check``
     The baselines B1 to B3 and the risk-carbon diagnostic of Section 3.7.
 
@@ -36,15 +43,18 @@ from pathlib import Path
 from .data.case import default_case
 from .report.report import format_case_table
 from .solve.baselines import REPAIR_THRESHOLD
+from .solve.horizon import Settings
 from .solve.selection import OBJECTIVES
 from .workflows import (
     check_workflow,
     export_workflow,
+    horizon_workflow,
     projection_workflow,
     roll_front_workflow,
     roll_workflow,
     select_workflow,
     study_workflow,
+    sweep_workflow,
 )
 
 
@@ -139,6 +149,21 @@ def build_parser() -> argparse.ArgumentParser:
                               help="failure probability at which B1 repairs")
     check_parser.add_argument("--out", default="results/check")
 
+    for name, text, grid, gap, limit, anchor, robust in (
+        ("horizon", "the whole study over the full horizon", 8, 5e-3, 300.0, 1200.0, 1500.0),
+        ("sweep", "the sensitivity sweep, resumable", 4, 1e-2, 150.0, 240.0, 600.0),
+    ):
+        solve_parser = subparsers.add_parser(name, help=text)
+        solve_parser.add_argument("--periods", type=int, default=None)
+        solve_parser.add_argument("--grid", type=int, default=grid,
+                                  help="values on each of the cost and risk axes")
+        solve_parser.add_argument("--gap", type=float, default=gap)
+        solve_parser.add_argument("--time-limit", type=float, default=limit)
+        solve_parser.add_argument("--anchor-time-limit", type=float, default=anchor)
+        solve_parser.add_argument("--robust-time-limit", type=float, default=robust)
+        solve_parser.add_argument("--jobs", type=int, default=2)
+        solve_parser.add_argument("--out", default=f"results/{name}")
+
     table_parser = subparsers.add_parser(
         "case-table", help="print the parameter table with the provenance of every value"
     )
@@ -232,6 +257,22 @@ def main(argv: list[str] | None = None) -> int:
             threshold=args.threshold,
             directory=Path(args.out),
         )
+
+    if args.command in ("horizon", "sweep"):
+        if args.periods:
+            case = case.with_changes(periods=args.periods)
+        settings = Settings(
+            n_cost=args.grid,
+            n_risk=args.grid,
+            gap=args.gap,
+            time_limit=args.time_limit,
+            robust_gap=args.gap,
+            robust_time_limit=args.robust_time_limit,
+            anchor_time_limit=args.anchor_time_limit,
+            jobs=args.jobs,
+        )
+        run = horizon_workflow if args.command == "horizon" else sweep_workflow
+        return run(case, settings, Path(args.out))
 
     if args.command == "case-table":
         table = format_case_table(case)

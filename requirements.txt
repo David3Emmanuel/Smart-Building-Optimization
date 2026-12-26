@@ -3,3 +3,4 @@ scipy==1.16.1
 pulp==4.3.1
 highspy==1.16.0
 openpyxl==3.1.5
+matplotlib==3.10.6
