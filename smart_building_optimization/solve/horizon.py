@@ -8,7 +8,7 @@ plan and the minimum-distance plan of a case in one object.
 from __future__ import annotations
 
 from concurrent.futures import ProcessPoolExecutor
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from multiprocessing import get_context
 
 import numpy as np
@@ -40,6 +40,7 @@ class Settings:
     time_limit: float = 240.0
     robust_gap: float = 1e-2
     robust_time_limit: float = 900.0
+    anchor_time_limit: float = 240.0
     jobs: int = 1
     discount_all: bool = False
 
@@ -62,8 +63,17 @@ class CaseStudy:
     robust: NetworkOutcome
     robust_regrets: dict[tuple[int, str], float]
     nearest: PlanRecord
-    anchor_gap: float
+    ideal_bounds: dict[tuple[int, str], float]
     settings: Settings = field(default_factory=Settings)
+
+    @property
+    def anchor_shift(self) -> float:
+        """The largest distance from an ideal to its bound, as a share of the range."""
+        return max(
+            (self.ideal[key] - self.ideal_bounds[key])
+            / (self.nadir[key] - self.ideal[key])
+            for key in self.robust_regrets
+        )
 
 
 def _metric(name: str, scenario: int):
@@ -94,7 +104,7 @@ def _solve_anchor(task):
         raise InfeasibleInstance(
             f"no plan when minimising {name} under scenario {scenario}: {outcome.status}"
         )
-    return _record(programme, outcome, scenario), outcome.gap
+    return _record(programme, outcome, scenario), outcome
 
 
 def _solve_column(task):
@@ -176,13 +186,13 @@ def exact_fronts(
     columns = _map(_solve_column, tasks, settings.jobs)
 
     fronts = {}
-    for s, (cheapest, cheapest_gap) in zip(scenarios, anchors):
+    for s, (cheapest, cheapest_outcome) in zip(scenarios, anchors):
         mine = [column for column, owner in zip(columns, owners) if owner == s]
         unique = {cheapest.decision.tobytes(): cheapest}
         for plans, *_ in mine:
             for plan in plans:
                 unique.setdefault(plan.decision.tobytes(), plan)
-        gaps = [gap for column in mine for gap in column[1]] + [cheapest_gap]
+        gaps = [gap for column in mine for gap in column[1]] + [cheapest_outcome.gap]
         fronts[s] = ExactFront(
             scenario=s,
             plans=sorted(
@@ -225,11 +235,28 @@ def study_case(
     fronts = exact_fronts(
         inventory, projection, (reference, *projections), settings=settings
     )
+    return conclude(
+        inventory, projection, fronts,
+        reference=reference, projections=projections, settings=settings,
+    )
+
+
+def conclude(
+    inventory: Inventory,
+    projection: Projection,
+    fronts: dict[int, ExactFront],
+    *,
+    reference: int = 0,
+    projections: tuple[int, ...] = (1, 2),
+    settings: Settings = Settings(),
+) -> CaseStudy:
+    """The anchors, the robust plan and the minimum-distance plan, given the fronts."""
     # The ideal is the minimum under the hard constraints alone (Section 3.4.4).
     keys = [(s, name) for s in projections for name in OBJECTIVES]
+    effort = replace(settings, time_limit=settings.anchor_time_limit)
     solved = _map(
         _solve_anchor,
-        [(inventory, projection, s, name, NO_FLOORS, settings) for s, name in keys],
+        [(inventory, projection, s, name, NO_FLOORS, effort) for s, name in keys],
         settings.jobs,
     )
     ideal = {
@@ -258,6 +285,6 @@ def study_case(
         robust=robust,
         robust_regrets=regrets(programme.evaluate(robust.decision), ideal, nadir),
         nearest=minimum_distance_plan(fronts[reference]),
-        anchor_gap=max(gap for _, gap in solved),
+        ideal_bounds={key: outcome.bound for key, (_, outcome) in zip(keys, solved)},
         settings=settings,
     )

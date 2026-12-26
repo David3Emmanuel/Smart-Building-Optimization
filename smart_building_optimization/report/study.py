@@ -167,15 +167,16 @@ class StudyReport:
              "condition short", "comfort short"], rows))
 
         rows = [
-            [scenarios[s], name, f"{study.ideal[s, name]:,.3f}", f"{study.nadir[s, name]:,.3f}"]
+            [scenarios[s], name, f"{study.ideal[s, name]:,.3f}",
+             f"{study.ideal_bounds[s, name]:,.3f}", f"{study.nadir[s, name]:,.3f}"]
             for s, name in study.ideal
         ]
-        parts.append("## Anchors\n\n" + _table(["scenario", "objective", "ideal", "nadir"], rows))
+        parts.append("## Anchors\n\n" + _table(["scenario", "objective", "ideal", "ideal, lower bound", "nadir"], rows))
         robust = study.robust
         parts.append(
             f"Robust plan: {robust.status}, value {robust.value:.4f}, bound {robust.bound:.4f}, "
             f"gap {_percent(robust.gap)}, {robust.seconds:.0f} s; largest anchor gap "
-            f"{_percent(study.anchor_gap)}. Differs from the nearest plan in "
+            f"{_percent(study.anchor_shift)} of the range. Differs from the nearest plan in "
             f"{int(np.sum(robust.decision != study.nearest.decision))} component-quarters.\n"
         )
 
