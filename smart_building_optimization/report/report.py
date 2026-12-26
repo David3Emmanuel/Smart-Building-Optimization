@@ -97,11 +97,11 @@ def format_projection(projection: Projection, case: Case) -> str:
 
     lines = [
         f"Roof worked instance (Section 3.6), class {case.components[roof].component_class}",
-        f"  published life {published:.1f} y, Weibull beta {case.components[roof].beta:g}, "
+        f"  service life {published:.1f} y, compared with a Weibull of beta {case.components[roof].beta:g}, "
         f"scale {report.weibull_scale[roof]:.3f} y",
         f"  baseline exits per quarter: "
         + ", ".join(f"{value:.4f}" for value in exit_base),
-        f"  fitted mean life {published:.2f} y "
+        f"  chain mean life {published:.2f} y "
         f"(residual {report.mean_life_residual[roof] * 100:+.2f}%)",
         "  baseline matrix:",
     ]
@@ -114,10 +114,10 @@ def format_projection(projection: Projection, case: Case) -> str:
         "  scaled exits per quarter: " + ", ".join(f"{value:.4f}" for value in exit_scaled),
         "  scaled stays per quarter: " + ", ".join(f"{value:.4f}" for value in stay_scaled),
         f"  mean service life {published:.1f} -> {mean:.2f} y ({loss * 100:.2f}% lost)",
-        f"  worst CDF deviation from the fitted Weibull: {report.cdf_error[roof]:.3f}",
+        f"  worst CDF deviation from the Weibull: {report.cdf_error[roof]:.3f}",
         "",
         "Service life by scenario (do-nothing chain)",
-        "| component | published | " + " | ".join(case.scenarios) + " | high loss |",
+        "| component | baseline | " + " | ".join(case.scenarios) + " | high loss |",
         "|---" * (len(case.scenarios) + 3) + "|",
     ]
     for i, name in enumerate(names):

@@ -1,15 +1,13 @@
 """Condition states, the transition rule and the climate factor (Sections 3.3.2-3.3.5).
 
-The baseline matrices are fitted to a published service life: a Weibull
-distribution is scaled so its mean is that life, the ``K - 1`` interior
-condition boundaries are placed at equal intervals of its cumulative
-distribution, and the exit probability of each state is the average hazard over
-its band, expressed per planning period. The geometric dwell times of a Markov
-chain cannot follow a wear-out hazard, so all exit probabilities are then scaled
-by one factor so the chain's mean time to failure equals the published life.
-That calibration is exact for the mean, and the largest gap between the chain's
-failure CDF and the Weibull's is reported with every fit: it is the price of
-representing a wear-out process with discrete states.
+The baseline matrices are built from a service life: the expected life is shared
+equally among the ``K - 1`` working states, so every state has the same exit
+probability and the chain's mean time to failure equals the life. Among chains
+that move one state at a time with a given mean, equal dwell times give the least
+spread of failure ages, which is the closest such a chain comes to wear-out. A
+Weibull distribution with the same mean and an assumed shape is the yardstick: the
+largest gap between its failure CDF and the chain's is reported with every fit. The
+shape does not enter the matrix.
 
 The climate factor scales every off-diagonal cell by ``theta`` and restores the
 row sum on the diagonal. Two bounds keep the row a distribution, and the factor
@@ -96,7 +94,10 @@ def fit_transition_matrix(
     period_years: float = 0.25,
     life_as: str = "mean",
 ) -> BaselineFit:
-    """Fit a one-period transition matrix to a published Weibull service life."""
+    """Build a one-period transition matrix from a service life.
+
+    ``boundaries`` are the expected ages at which each state is entered.
+    """
     if states < 2:
         raise ValueError("at least two condition states are needed")
     if period_years <= 0.0:
@@ -108,12 +109,9 @@ def fit_transition_matrix(
         )
 
     rv, scale = _weibull(life_years, beta, life_as)
-    boundaries = np.r_[0.0, rv.ppf(np.arange(1, states) / states)]
-    widths = np.diff(boundaries)
-    bands = -np.diff(rv.logsf(boundaries)) / widths
-    exit_probability = -np.expm1(-bands * period_years)
-    calibration = period_years * float(np.sum(1.0 / exit_probability)) / life_years
-    exit_probability = exit_probability * calibration
+    working = states - 1
+    boundaries = np.arange(states) * life_years / working
+    exit_probability = np.full(working, working * period_years / life_years)
 
     if np.any(exit_probability <= 0.0) or np.any(exit_probability > 1.0):
         worst = float(np.max(exit_probability))

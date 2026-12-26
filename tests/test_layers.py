@@ -150,10 +150,10 @@ def test_the_worked_instance_matches_the_documented_numbers(projection):
     high = 2
     baseline = projection.matrices.baseline[roof, 0]
     scaled = projection.matrices.scaled[high, roof, 0]
-    assert [round(baseline[k, k + 1], 4) for k in range(3)] == [0.0116, 0.0477, 0.0793]
-    assert [round(baseline[k, k], 4) for k in range(3)] == [0.9884, 0.9523, 0.9207]
-    assert [round(scaled[k, k + 1], 4) for k in range(3)] == [0.0124, 0.0510, 0.0848]
-    assert [round(scaled[k, k], 4) for k in range(3)] == [0.9876, 0.9490, 0.9152]
+    assert [round(baseline[k, k + 1], 4) for k in range(3)] == [0.025, 0.025, 0.025]
+    assert [round(baseline[k, k], 4) for k in range(3)] == [0.975, 0.975, 0.975]
+    assert [round(scaled[k, k + 1], 5) for k in range(3)] == [0.02675] * 3
+    assert [round(scaled[k, k], 5) for k in range(3)] == [0.97325] * 3
     assert projection.report.service_life[high, roof] == pytest.approx(28.04, abs=0.01)
     assert projection.report.reduction[high, roof] == pytest.approx(0.0654, abs=1e-3)
 
@@ -161,8 +161,8 @@ def test_the_worked_instance_matches_the_documented_numbers(projection):
 def test_the_cdf_deviation_is_reported(projection):
     assert projection.report.cdf_error.shape == (6,)
     assert np.all(projection.report.cdf_error > 0.0)
-    # The roof's geometric chain departs from the fitted Weibull by about 0.22.
-    assert projection.report.cdf_error[0] == pytest.approx(0.216, abs=0.01)
+    # The roof's chain departs from a Weibull of the same mean by about 0.13.
+    assert projection.report.cdf_error[0] == pytest.approx(0.13, abs=0.01)
 
 
 def test_the_projection_is_deterministic(case, inventory):

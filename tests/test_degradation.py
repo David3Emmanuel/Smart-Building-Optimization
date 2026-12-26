@@ -1,4 +1,4 @@
-"""Tests for the degradation model: the Weibull fit, the factor bounds and the actions."""
+"""Tests for the degradation model: the deterioration chain, the factor bounds and the actions."""
 
 from __future__ import annotations
 
@@ -40,19 +40,19 @@ def test_fitted_mean_life_matches_the_published_life(case):
 
 
 def test_roof_baseline_matrix_is_the_documented_one():
-    # The regenerated Section 3.6 instance: beta 3, life 30 y, quarterly periods.
+    # The Section 3.6 instance: a 30-year life over three working states, by quarter.
     fit = fit_transition_matrix(30.0, 3.0)
     expected = np.array(
         [
-            [0.9884, 0.0116, 0.0, 0.0],
-            [0.0, 0.9523, 0.0477, 0.0],
-            [0.0, 0.0, 0.9207, 0.0793],
+            [0.975, 0.025, 0.0, 0.0],
+            [0.0, 0.975, 0.025, 0.0],
+            [0.0, 0.0, 0.975, 0.025],
             [0.0, 0.0, 0.0, 1.0],
         ]
     )
-    assert np.allclose(fit.matrix, expected, atol=5e-5)
+    assert np.allclose(fit.matrix, expected, atol=1e-12)
     assert fit.mean_life == pytest.approx(30.0, rel=1e-6)
-    assert 0.2 < fit.cdf_error < 0.25
+    assert 0.10 < fit.cdf_error < 0.15
 
 
 def test_baseline_rows_are_stochastic_and_the_last_row_absorbs():

@@ -290,7 +290,7 @@ class ProjectionReport:
     ``service_life`` is indexed scenario by component and holds the expected
     service life of the do-nothing chain in years; ``reduction`` is the fraction
     lost against the baseline. ``cdf_error`` is the largest gap between the
-    chain's failure CDF and the Weibull it was fitted to.
+    chain's failure CDF and a Weibull with the same mean life.
     """
 
     scenario_names: tuple[str, ...]

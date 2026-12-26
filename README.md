@@ -25,7 +25,7 @@ with the research writing rather than copied here.
 ```
 smart_building_optimization/
   data/      case.py (the case and the provenance of every value), items.py (the interface items)
-  model/     degradation.py (Weibull fit, climate factor), layers.py (inventory and projection)
+  model/     degradation.py (deterioration chain, climate factor), layers.py (inventory and projection)
   solve/     selection.py (programme, front, minimax), rolling.py (block solve),
              rolling_front.py (epsilon front in blocks), parallel.py (scenario fronts),
              baselines.py (B1 to B3, breach rate, risk-carbon correlation),
@@ -165,7 +165,7 @@ assumption), and the tag and source note are carried in `data/case.py` and
 printed in `docs/case-parameters.md`. Nothing is measured, and the results
 describe the framework's behaviour rather than any building's future.
 
-Open assumptions to review: the Weibull shape of each component, the initial
+Open assumptions to review: the service life of each component, the initial
 condition distributions, unit costs and crew hours escalated to 2026 naira, the
 shared material quantities and caps, the failure costs, the consequence
 weights, and the part-year access windows. The budget, labour and material caps

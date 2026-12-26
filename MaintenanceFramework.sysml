@@ -180,9 +180,8 @@ package BuildingMaintenanceOptimization {
     }
 
     action def BuildProjection {
-        doc /* Builds each baseline matrix from a published service life and
-               discretizes it over the K states at equal intervals of the
-               cumulative distribution, applies the scenario factor off-diagonal
+        doc /* Builds each baseline matrix from a service life shared
+               equally among the K - 1 working states, applies the scenario factor off-diagonal
                with the stay probability restored on the diagonal, and evaluates
                the expected failure probability and the comfort score from
                phi(k) and kappa(i,k). */
@@ -238,7 +237,7 @@ package BuildingMaintenanceOptimization {
 
     part def ProjectionLayer {
         doc /* Layer 2, condition projection. Builds each baseline matrix from a
-               published service life and discretizes it over the K condition
+               service life shared equally among the working condition
                states, applies the climate factor, and carries phi(k) and
                kappa(i,k) into the expected failure probability and the comfort
                score (Sections 3.3.2-3.3.5).
