@@ -46,7 +46,7 @@ from .selection import (
 ACTIONS = (NONE, MINOR, REPAIR, REPLACE)
 TOLERANCE = 1e-9
 # Above this many arcs the final programme is too large to be worth starting.
-ARC_LIMIT = 400_000
+ARC_LIMIT = 200_000
 FIRST_RING = 5e-4
 
 
