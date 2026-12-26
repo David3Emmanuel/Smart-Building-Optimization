@@ -226,6 +226,21 @@ def test_front_bounds_and_non_dominance():
             assert not dominates
 
 
+def test_the_risk_axis_ends_at_the_cheapest_plan():
+    inventory, projection = build(default_case().with_changes(periods=4))
+    result = front(
+        inventory, projection, 0, n_cost=2, n_risk=4, options=SolveOptions(gap_rel=1e-3)
+    )
+    programme = Programme(inventory, projection, scenarios=(0,), periods=4)
+    programme.set_objective(programme.cost)
+    cheapest = programme.solve(SolveOptions(gap_rel=1e-3)).simulation
+    idle = simulate(inventory, projection, np.zeros((6, 4), dtype=int))
+    assert result.risk_high == pytest.approx(cheapest.risk[0])
+    assert result.risk_high < 0.5 * idle.risk[0]
+    # The old axis left one plan here, whatever the framework was worth.
+    assert len(result.plans) > 1
+
+
 def test_anchors_are_no_worse_than_the_front():
     case = tiny_case(periods=3)
     inventory, projection = build(case)

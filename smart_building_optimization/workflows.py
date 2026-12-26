@@ -231,7 +231,7 @@ def roll_front_workflow(
         f"({result.unproven} unproven)"
     )
     print(f"cost axis {result.cost_low:,.0f} - {result.cost_high:,.0f}; "
-          f"do-nothing risk {result.risk_high:.3f}; {len(result.plans)} plans")
+          f"cheapest plan's risk {result.risk_high:.3f}; {len(result.plans)} plans")
     print("| plan | cost | risk | carbon |")
     print("|---|---|---|---|")
     for index, plan in enumerate(result.plans, start=1):
@@ -272,7 +272,7 @@ def roll_front_workflow(
         f"Blocks of {block} committed periods with {lookahead} look-ahead; "
         f"{result.solves} block solves, {result.unproven} unproven.",
         f"Cost axis {result.cost_low:,.0f} to {result.cost_high:,.0f}; "
-        f"do-nothing risk {result.risk_high:.3f}.",
+        f"cheapest plan's risk {result.risk_high:.3f}.",
         "",
         "| plan | cost | risk | carbon | failure cost |",
         "|---|---|---|---|---|",

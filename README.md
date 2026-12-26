@@ -118,10 +118,9 @@ drops; where a period exceeds a shared limit, every intervention drawing on it
 counts.
 
 The same run reports the rank correlation of risk and carbon over the framework's
-front. The risk axis runs from zero to the do-nothing risk, far above the risk of
-any plan that meets the floors, so a coarse `--grid-risk` can leave one plan on
-the front. The correlation is then undetermined, and the framework plan can
-coincide with B3 because of the grid alone.
+front. The risk axis runs from zero to the risk of the cheapest plan that meets the
+floors. A front with fewer than three plans leaves the correlation undetermined;
+raise `--grid-cost` and `--grid-risk` if that happens.
 
 ## Sample data pack
 

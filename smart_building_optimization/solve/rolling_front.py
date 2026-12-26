@@ -189,9 +189,6 @@ def rolling_front(
     """The epsilon grid over the horizon, each cell solved in rolling blocks."""
     if n_cost < 1 or n_risk < 1:
         raise ValueError("the grid needs at least one step on each axis")
-    parameters = inventory.parameters
-    components, periods = parameters.components, parameters.periods
-
     cheapest = rolling_solve(
         inventory,
         projection,
@@ -207,8 +204,7 @@ def rolling_front(
     if cost_high <= cost_low:
         cost_high = cost_low + max(1.0, 0.1 * cost_low)
 
-    idle = simulate(inventory, projection, np.zeros((components, periods), dtype=int))
-    risk_high = float(idle.risk[scenario])
+    risk_high = float(cheapest.simulation.risk[scenario])
     if risk_high <= 0.0:
         risk_high = 1.0
 

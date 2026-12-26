@@ -26,7 +26,7 @@ normalized regret over the projection scenarios, carried by a scalar ``z``.
     The epsilon-constraint grid on the cost and risk axes with carbon minimised
     (Section 3.4.5); only non-dominated plans are kept. The floors are hard here,
     so the cost axis from the cheapest floor-satisfying plan to twice that value
-    has a defined lower end.
+    has a defined lower end. The risk axis runs from zero to that plan's risk.
 
 ``minimax_plan``
     One decision, minimising the maximum normalized regret over the projection
@@ -813,7 +813,9 @@ def front(
 
     do_nothing = np.zeros((components, period_count), dtype=int)
     idle = simulate(inventory, projection, do_nothing)
-    risk_high = float(idle.risk[scenario])
+    # The do-nothing risk is far above that of any plan meeting the floors, so
+    # the axis ends at the cheapest plan's risk, where the trade-off starts.
+    risk_high = float(cheapest.simulation.risk[scenario])
     if risk_high <= 0.0:
         risk_high = 1.0
 
