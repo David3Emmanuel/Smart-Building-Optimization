@@ -1,8 +1,8 @@
 component,action,cost_naira,labour_hours,material,material_quantity,embodied_kgCO2e
 roof,none,0.0,0.0,fabric,0.0,0.0
-roof,minor,495000.0,240.0,fabric,22.0,330.0
-roof,repair,12375000.0,960.0,fabric,275.0,9900.0
-roof,replace,49500000.0,2400.0,fabric,1100.0,33000.0
+roof,minor,220000.0,240.0,fabric,22.0,330.0
+roof,repair,5500000.0,960.0,fabric,275.0,9900.0
+roof,replace,22000000.0,2400.0,fabric,1100.0,33000.0
 facade,none,0.0,0.0,fabric,0.0,0.0
 facade,minor,355000.0,160.0,fabric,28.400000000000002,355.0
 facade,repair,8875000.0,640.0,fabric,355.0,10650.0

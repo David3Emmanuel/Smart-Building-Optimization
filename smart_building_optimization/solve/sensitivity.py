@@ -83,14 +83,14 @@ def variations(case: Case) -> list[Variation]:
          {"material_caps": {k: SLACK * v for k, v in case.material_caps.items()}}),
         ("zone cap", "1", {"zone_cap": 1}),
         ("zone cap", "3", {"zone_cap": 3}),
-        ("failure cap", "0.15", {"failure_cap": 0.15}),
+        ("failure cap", "0.10", {"failure_cap": 0.10}),
         ("failure cap", "0.20", {"failure_cap": 0.20}),
         ("condition floor", "0.55", {"condition_floor": 0.55}),
         ("condition floor", "0.65", {"condition_floor": 0.65}),
         ("discount factor", "0.975", {"discount_factor": 0.975}),
         ("discount factor", "0.995", {"discount_factor": 0.995}),
+        ("comfort floor", "0.75", {"comfort_floor": 0.75}),
         ("comfort floor", "0.85", {"comfort_floor": 0.85}),
-        ("comfort floor", "0.95", {"comfort_floor": 0.95}),
         ("comfort values", "good state 0.85",
          {"comfort_values": (good, fair - 0.05, poor, failed)}),
         ("comfort values", "good state 0.95",
@@ -132,7 +132,7 @@ def run_variation(variation: Variation, settings: Settings, ablate: bool = True)
             )[0]
         reactive = {
             threshold: reactive_plan(inventory, projection, 0, threshold=threshold)
-            for threshold in (0.1, 0.25, REPAIR_THRESHOLD, 0.75)
+            for threshold in (0.15, 0.25, REPAIR_THRESHOLD, 0.75)
         }
     except InfeasibleInstance as error:
         failure = str(error)

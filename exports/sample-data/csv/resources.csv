@@ -7,8 +7,8 @@ actions,"none, minor, repair, replace",names,one per component per period
 materials,"fabric, mechanical, cable, pipe",names,shared supply lines
 discount_factor,0.985,per quarter,about 6% a year
 condition_floor,0.6,index 0-1,minimum acceptable condition
-failure_cap,0.1,probability,maximum expected failure probability
-comfort_floor,0.9,index 0-1,minimum comfort service level
+failure_cap,0.15,probability,maximum expected failure probability
+comfort_floor,0.8,index 0-1,minimum comfort service level
 zone_cap,2,count per quarter,interventions a zone can absorb
 quarterly_budget,120000000.0,naira per quarter,operating budget
 quarterly_labour_cap,3500.0,hours per quarter,crew hours
@@ -22,4 +22,4 @@ material_cap:pipe,2800.0,quantity per quarter,supply limit
 zone_weight:envelope,1.0,index 0-1,consequence of the zone
 zone_weight:lecture,0.8,index 0-1,consequence of the zone
 zone_weight:lab,1.0,index 0-1,consequence of the zone
-zone_weight:services,0.6,index 0-1,consequence of the zone
+zone_weight:services,1.0,index 0-1,consequence of the zone

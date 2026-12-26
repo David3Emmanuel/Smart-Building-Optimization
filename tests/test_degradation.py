@@ -176,6 +176,6 @@ def test_projection_shapes_and_comfort_mask(projection, case):
     assert matrices.scaled.shape == (3, 6, 4, 4, 4)
     assert projection.comfort.value.shape == (6, 4)
     assert projection.comfort.critical.tolist() == [False, False, True, True, False, False]
-    assert projection.comfort.floor_value == pytest.approx(0.9)
+    assert projection.comfort.floor_value == pytest.approx(0.8)
     assert SCENARIOS == case.scenarios
 

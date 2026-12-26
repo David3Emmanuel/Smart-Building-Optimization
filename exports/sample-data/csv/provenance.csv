@@ -1,80 +1,80 @@
 parameter,value,tag,source
 actions,none / minor / repair / replace,chapter3,"Chapter 3 §3.4.1: do nothing, minor, repair, replace"
 climate_factors,roof: reference: 1; moderate: 1.04; high: 1.07; facade: reference: 1; moderate: 1.04; high: 1.07; windows: reference: 1; moderate: 1.04; high: 1.08; hvac: reference: 1; moderate: 1.04; high: 1.07; electrical: reference: 1; moderate: 1; high: 1; plumbing: reference: 1; moderate: 1; high: 1,chapter3,Chapter 3 §3.3.3 and Table 3-4
-comfort_floor,0.9,chapter3,Chapter 3 §3.6: comfort floor C_min = 0.90
+comfort_floor,0.8,chapter3,Chapter 3 §3.6: comfort floor C_min = 0.80
 comfort_values,1 / 0.9 / 0.6 / 0.2,chapter3,"Chapter 3 §3.6: kappa = (1.00, 0.90, 0.60, 0.20)"
 condition_floor,0.6,chapter3,Chapter 3 §3.6: condition floor 0.60
 discount_factor,0.985,chapter3,Chapter 3 §3.6: delta = 0.985 per quarter
-electrical.beta,2,assumed,Weibull shape reflecting the wear-out of the element class
+electrical.beta,2,assumed,Weibull shape the chain is compared with; it does not enter the matrix
 electrical.comfort_critical,no,chapter3,Chapter 3 §3.4.3: comfort covers HVAC plant and windows
-electrical.consequence_weight,0.6,assumed,"space weight of the served zone, following [6]"
-electrical.failure_cost,"40,000,000",assumed,"consequence cost of a failed component, facility-management data"
+electrical.consequence_weight,1,assumed,"space weight of the served zone, following [6]"
+electrical.failure_cost,"40,000,000",assumed,consequence cost assumed for a failed component
 electrical.initial_state,0.2 / 0.6 / 0.2 / 0,assumed,mid-life condition survey of an ageing block
-electrical.life_years,30,assumed,published service-life range for the element class
+electrical.life_years,30,assumed,service life assumed for the element class
 electrical.material,cable,assumed,shared material type the intervention draws on
 electrical.minor_embodied_share,0.01,assumed,share of embodied emissions maintenance carries
 electrical.minor_hours_share,0.1,assumed,share of replacement hours routine maintenance consumes
 electrical.minor_quantity_share,0.02,assumed,share of replacement material maintenance consumes
 electrical.minor_share,0.01,assumed,routine maintenance as a share of replacement cost
-electrical.operational_emissions,"0 / 1,500 / 4,000 / 9,000",assumed,operational emissions per state from the grid factor
+electrical.operational_emissions,"0 / 1,500 / 4,000 / 9,000",assumed,extra operational emissions per quarter over a component in new condition
 electrical.repair_embodied_share,0.3,assumed,share of embodied emissions a major repair carries
 electrical.repair_hours_share,0.4,assumed,share of replacement hours a major repair consumes
 electrical.repair_quantity_share,0.25,assumed,share of replacement material a major repair consumes
 electrical.repair_restored_state,1,chapter3,"Chapter 3 §3.6: repair returns the component to the good state, index 1"
 electrical.repair_share,0.25,assumed,major repair as a share of replacement cost
-electrical.replacement_cost,"42,000,000",assumed,"published unit rate for the class, escalated to 2026 naira"
-electrical.replacement_embodied,"20,000",assumed,embodied emissions from a published factor set
-electrical.replacement_hours,"1,800",assumed,"crew-hours for the intervention, from productivity rates"
-electrical.replacement_quantity,"5,000",assumed,bill-of-quantity estimate for the intervention
+electrical.replacement_cost,"42,000,000",assumed,"plausible replacement cost in 2026 naira, not a quoted price"
+electrical.replacement_embodied,"20,000",assumed,plausible embodied emissions of a replacement
+electrical.replacement_hours,"1,800",assumed,crew-hours assumed for the intervention
+electrical.replacement_quantity,"5,000",assumed,quantity assumed for the intervention
 electrical.windows,,assumed,"building operation: rainy season, vacations, access restrictions"
 electrical.zone,services,assumed,"space the component serves, from the faculty-block layout"
-facade.beta,3,assumed,Weibull shape reflecting the wear-out of the element class
+facade.beta,3,assumed,Weibull shape the chain is compared with; it does not enter the matrix
 facade.comfort_critical,no,chapter3,Chapter 3 §3.4.3: comfort covers HVAC plant and windows
 facade.consequence_weight,1,assumed,"space weight of the served zone, following [6]"
-facade.failure_cost,"8,000,000",assumed,"consequence cost of a failed component, facility-management data"
+facade.failure_cost,"8,000,000",assumed,consequence cost assumed for a failed component
 facade.initial_state,0.1 / 0.7 / 0.2 / 0,assumed,mid-life condition survey of an ageing block
-facade.life_years,35,assumed,published service-life range for the element class
+facade.life_years,35,assumed,service life assumed for the element class
 facade.material,fabric,assumed,shared material type the intervention draws on
 facade.minor_embodied_share,0.01,assumed,share of embodied emissions maintenance carries
 facade.minor_hours_share,0.1,assumed,share of replacement hours routine maintenance consumes
 facade.minor_quantity_share,0.02,assumed,share of replacement material maintenance consumes
 facade.minor_share,0.01,assumed,routine maintenance as a share of replacement cost
-facade.operational_emissions,"0 / 300 / 900 / 2,500",assumed,operational emissions per state from the grid factor
+facade.operational_emissions,"0 / 300 / 900 / 2,500",assumed,extra operational emissions per quarter over a component in new condition
 facade.repair_embodied_share,0.3,assumed,share of embodied emissions a major repair carries
 facade.repair_hours_share,0.4,assumed,share of replacement hours a major repair consumes
 facade.repair_quantity_share,0.25,assumed,share of replacement material a major repair consumes
 facade.repair_restored_state,1,chapter3,"Chapter 3 §3.6: repair returns the component to the good state, index 1"
 facade.repair_share,0.25,assumed,major repair as a share of replacement cost
-facade.replacement_cost,"35,500,000",assumed,"published unit rate for the class, escalated to 2026 naira"
-facade.replacement_embodied,"35,500",assumed,embodied emissions from a published factor set
-facade.replacement_hours,"1,600",assumed,"crew-hours for the intervention, from productivity rates"
-facade.replacement_quantity,"1,420",assumed,bill-of-quantity estimate for the intervention
+facade.replacement_cost,"35,500,000",assumed,"plausible replacement cost in 2026 naira, not a quoted price"
+facade.replacement_embodied,"35,500",assumed,plausible embodied emissions of a replacement
+facade.replacement_hours,"1,600",assumed,crew-hours assumed for the intervention
+facade.replacement_quantity,"1,420",assumed,quantity assumed for the intervention
 facade.windows,"repair: Q1, Q4; replace: Q1, Q4",assumed,"building operation: rainy season, vacations, access restrictions"
 facade.zone,envelope,assumed,"space the component serves, from the faculty-block layout"
-failure_cap,0.1,chapter3,Chapter 3 §3.6: failure cap epsilon = 0.10
+failure_cap,0.15,chapter3,Chapter 3 §3.6: failure cap epsilon = 0.15
 failure_probability,0 / 0 / 0.15 / 1,chapter3,"Chapter 3 §3.6: phi = (0, 0, 0.15, 1.00)"
-grid_factor,0.45,assumed,stated grid factor for operational emissions
-hvac.beta,2.5,assumed,Weibull shape reflecting the wear-out of the element class
+grid_factor,0.45,assumed,for converting a building's energy bills; the model does not use it
+hvac.beta,2.5,assumed,Weibull shape the chain is compared with; it does not enter the matrix
 hvac.comfort_critical,yes,chapter3,Chapter 3 §3.4.3: comfort covers HVAC plant and windows
 hvac.consequence_weight,1,assumed,"space weight of the served zone, following [6]"
-hvac.failure_cost,"25,000,000",assumed,"consequence cost of a failed component, facility-management data"
+hvac.failure_cost,"25,000,000",assumed,consequence cost assumed for a failed component
 hvac.initial_state,0.05 / 0.45 / 0.5 / 0,assumed,mid-life condition survey of an ageing block
-hvac.life_years,20,assumed,published service-life range for the element class
+hvac.life_years,20,assumed,service life assumed for the element class
 hvac.material,mechanical,assumed,shared material type the intervention draws on
 hvac.minor_embodied_share,0.01,assumed,share of embodied emissions maintenance carries
 hvac.minor_hours_share,0.1,assumed,share of replacement hours routine maintenance consumes
 hvac.minor_quantity_share,0.02,assumed,share of replacement material maintenance consumes
 hvac.minor_share,0.02,assumed,routine maintenance as a share of replacement cost
-hvac.operational_emissions,"0 / 4,000 / 12,000 / 30,000",assumed,operational emissions per state from the grid factor
+hvac.operational_emissions,"0 / 4,000 / 12,000 / 30,000",assumed,extra operational emissions per quarter over a component in new condition
 hvac.repair_embodied_share,0.3,assumed,share of embodied emissions a major repair carries
 hvac.repair_hours_share,0.4,assumed,share of replacement hours a major repair consumes
 hvac.repair_quantity_share,0.25,assumed,share of replacement material a major repair consumes
 hvac.repair_restored_state,1,chapter3,"Chapter 3 §3.6: repair returns the component to the good state, index 1"
 hvac.repair_share,0.25,assumed,major repair as a share of replacement cost
-hvac.replacement_cost,"96,000,000",assumed,"published unit rate for the class, escalated to 2026 naira"
-hvac.replacement_embodied,"50,000",assumed,embodied emissions from a published factor set
-hvac.replacement_hours,"3,000",assumed,"crew-hours for the intervention, from productivity rates"
-hvac.replacement_quantity,1,assumed,bill-of-quantity estimate for the intervention
+hvac.replacement_cost,"96,000,000",assumed,"plausible replacement cost in 2026 naira, not a quoted price"
+hvac.replacement_embodied,"50,000",assumed,plausible embodied emissions of a replacement
+hvac.replacement_hours,"3,000",assumed,crew-hours assumed for the intervention
+hvac.replacement_quantity,1,assumed,quantity assumed for the intervention
 hvac.windows,replace: Q3,assumed,"building operation: rainy season, vacations, access restrictions"
 hvac.zone,lab,assumed,"space the component serves, from the faculty-block layout"
 material_caps,"fabric: 1,500; mechanical: 1; cable: 5,000; pipe: 2,800",assumed,quarterly supply above the largest single intervention
@@ -82,35 +82,35 @@ materials,fabric / mechanical / cable / pipe,assumed,four shared supply lines th
 minor_deterioration_factor,0.75,assumed,routine maintenance slows the hazard by a quarter
 period_years,0.25,chapter3,Chapter 3 §3.3.1: one period is a quarter
 periods,100,chapter3,Chapter 4: 25 years in quarterly periods
-plumbing.beta,2,assumed,Weibull shape reflecting the wear-out of the element class
+plumbing.beta,2,assumed,Weibull shape the chain is compared with; it does not enter the matrix
 plumbing.comfort_critical,no,chapter3,Chapter 3 §3.4.3: comfort covers HVAC plant and windows
 plumbing.consequence_weight,1,assumed,"space weight of the served zone, following [6]"
-plumbing.failure_cost,"20,000,000",assumed,"consequence cost of a failed component, facility-management data"
+plumbing.failure_cost,"20,000,000",assumed,consequence cost assumed for a failed component
 plumbing.initial_state,0.15 / 0.65 / 0.2 / 0,assumed,mid-life condition survey of an ageing block
-plumbing.life_years,30,assumed,published service-life range for the element class
+plumbing.life_years,30,assumed,service life assumed for the element class
 plumbing.material,pipe,assumed,shared material type the intervention draws on
 plumbing.minor_embodied_share,0.01,assumed,share of embodied emissions maintenance carries
 plumbing.minor_hours_share,0.1,assumed,share of replacement hours routine maintenance consumes
 plumbing.minor_quantity_share,0.02,assumed,share of replacement material maintenance consumes
 plumbing.minor_share,0.01,assumed,routine maintenance as a share of replacement cost
-plumbing.operational_emissions,"0 / 200 / 600 / 1,500",assumed,operational emissions per state from the grid factor
+plumbing.operational_emissions,"0 / 200 / 600 / 1,500",assumed,extra operational emissions per quarter over a component in new condition
 plumbing.repair_embodied_share,0.3,assumed,share of embodied emissions a major repair carries
 plumbing.repair_hours_share,0.4,assumed,share of replacement hours a major repair consumes
 plumbing.repair_quantity_share,0.25,assumed,share of replacement material a major repair consumes
 plumbing.repair_restored_state,1,chapter3,"Chapter 3 §3.6: repair returns the component to the good state, index 1"
 plumbing.repair_share,0.25,assumed,major repair as a share of replacement cost
-plumbing.replacement_cost,"28,000,000",assumed,"published unit rate for the class, escalated to 2026 naira"
-plumbing.replacement_embodied,"12,000",assumed,embodied emissions from a published factor set
-plumbing.replacement_hours,"1,200",assumed,"crew-hours for the intervention, from productivity rates"
-plumbing.replacement_quantity,"2,800",assumed,bill-of-quantity estimate for the intervention
+plumbing.replacement_cost,"28,000,000",assumed,"plausible replacement cost in 2026 naira, not a quoted price"
+plumbing.replacement_embodied,"12,000",assumed,plausible embodied emissions of a replacement
+plumbing.replacement_hours,"1,200",assumed,crew-hours assumed for the intervention
+plumbing.replacement_quantity,"2,800",assumed,quantity assumed for the intervention
 plumbing.windows,,assumed,"building operation: rainy season, vacations, access restrictions"
 plumbing.zone,lab,assumed,"space the component serves, from the faculty-block layout"
 quarterly_budget,"120,000,000",assumed,"operating budget for the building class, in 2026 naira"
 quarterly_labour_cap,"3,500",assumed,maintenance crew hours available per quarter
-roof.beta,3,assumed,Weibull shape reflecting the wear-out of the element class
+roof.beta,3,assumed,Weibull shape the chain is compared with; it does not enter the matrix
 roof.comfort_critical,no,chapter3,Chapter 3 §3.4.3: comfort covers HVAC plant and windows
 roof.consequence_weight,1,assumed,"space weight of the served zone, following [6]"
-roof.failure_cost,"15,000,000",assumed,"consequence cost of a failed component, facility-management data"
+roof.failure_cost,"15,000,000",assumed,consequence cost assumed for a failed component
 roof.initial_state,0.05 / 0.65 / 0.3 / 0,assumed,mid-life condition survey of an ageing block
 roof.life_years,30,chapter3,Chapter 3 §3.6: roof baseline service life is 30 y
 roof.material,fabric,assumed,shared material type the intervention draws on
@@ -118,42 +118,42 @@ roof.minor_embodied_share,0.01,assumed,share of embodied emissions maintenance c
 roof.minor_hours_share,0.1,assumed,share of replacement hours routine maintenance consumes
 roof.minor_quantity_share,0.02,assumed,share of replacement material maintenance consumes
 roof.minor_share,0.01,assumed,routine maintenance as a share of replacement cost
-roof.operational_emissions,"0 / 500 / 1,500 / 4,000",assumed,operational emissions per state from the grid factor
+roof.operational_emissions,"0 / 500 / 1,500 / 4,000",assumed,extra operational emissions per quarter over a component in new condition
 roof.repair_embodied_share,0.3,assumed,share of embodied emissions a major repair carries
 roof.repair_hours_share,0.4,assumed,share of replacement hours a major repair consumes
 roof.repair_quantity_share,0.25,assumed,share of replacement material a major repair consumes
 roof.repair_restored_state,1,chapter3,"Chapter 3 §3.6: repair returns the component to the good state, index 1"
 roof.repair_share,0.25,assumed,major repair as a share of replacement cost
-roof.replacement_cost,"49,500,000",assumed,"published unit rate for the class, escalated to 2026 naira"
-roof.replacement_embodied,"33,000",assumed,embodied emissions from a published factor set
-roof.replacement_hours,"2,400",assumed,"crew-hours for the intervention, from productivity rates"
-roof.replacement_quantity,"1,100",assumed,bill-of-quantity estimate for the intervention
+roof.replacement_cost,"22,000,000",assumed,"plausible replacement cost in 2026 naira, not a quoted price"
+roof.replacement_embodied,"33,000",assumed,plausible embodied emissions of a replacement
+roof.replacement_hours,"2,400",assumed,crew-hours assumed for the intervention
+roof.replacement_quantity,"1,100",assumed,quantity assumed for the intervention
 roof.windows,"repair: Q1, Q4; replace: Q1, Q4",assumed,"building operation: rainy season, vacations, access restrictions"
 roof.zone,envelope,assumed,"space the component serves, from the faculty-block layout"
 scenarios,reference / moderate / high,chapter3,"Chapter 4: reference, moderate and high"
 states,4,chapter3,Chapter 3 §3.6: four condition states
-windows.beta,4,assumed,Weibull shape reflecting the wear-out of the element class
+windows.beta,4,assumed,Weibull shape the chain is compared with; it does not enter the matrix
 windows.comfort_critical,yes,chapter3,Chapter 3 §3.4.3: comfort covers HVAC plant and windows
 windows.consequence_weight,0.8,assumed,"space weight of the served zone, following [6]"
-windows.failure_cost,"5,000,000",assumed,"consequence cost of a failed component, facility-management data"
+windows.failure_cost,"5,000,000",assumed,consequence cost assumed for a failed component
 windows.initial_state,0.05 / 0.55 / 0.4 / 0,assumed,mid-life condition survey of an ageing block
-windows.life_years,25,assumed,published service-life range for the element class
+windows.life_years,25,assumed,service life assumed for the element class
 windows.material,fabric,assumed,shared material type the intervention draws on
 windows.minor_embodied_share,0.01,assumed,share of embodied emissions maintenance carries
 windows.minor_hours_share,0.1,assumed,share of replacement hours routine maintenance consumes
 windows.minor_quantity_share,0.02,assumed,share of replacement material maintenance consumes
 windows.minor_share,0.01,assumed,routine maintenance as a share of replacement cost
-windows.operational_emissions,"0 / 1,000 / 3,000 / 7,000",assumed,operational emissions per state from the grid factor
+windows.operational_emissions,"0 / 1,000 / 3,000 / 7,000",assumed,extra operational emissions per quarter over a component in new condition
 windows.repair_embodied_share,0.3,assumed,share of embodied emissions a major repair carries
 windows.repair_hours_share,0.4,assumed,share of replacement hours a major repair consumes
 windows.repair_quantity_share,0.25,assumed,share of replacement material a major repair consumes
 windows.repair_restored_state,1,chapter3,"Chapter 3 §3.6: repair returns the component to the good state, index 1"
 windows.repair_share,0.25,assumed,major repair as a share of replacement cost
-windows.replacement_cost,"34,000,000",assumed,"published unit rate for the class, escalated to 2026 naira"
-windows.replacement_embodied,"48,000",assumed,embodied emissions from a published factor set
-windows.replacement_hours,"1,200",assumed,"crew-hours for the intervention, from productivity rates"
-windows.replacement_quantity,400,assumed,bill-of-quantity estimate for the intervention
+windows.replacement_cost,"34,000,000",assumed,"plausible replacement cost in 2026 naira, not a quoted price"
+windows.replacement_embodied,"48,000",assumed,plausible embodied emissions of a replacement
+windows.replacement_hours,"1,200",assumed,crew-hours assumed for the intervention
+windows.replacement_quantity,400,assumed,quantity assumed for the intervention
 windows.windows,"replace: Q1, Q4",assumed,"building operation: rainy season, vacations, access restrictions"
 windows.zone,lecture,assumed,"space the component serves, from the faculty-block layout"
 zone_cap,2,chapter3,Chapter 3 §3.6: zone cap N_z = 2
-zone_weights,envelope: 1; lecture: 0.8; lab: 1; services: 0.6,assumed,space-based weighting following [6]; weights assumed
+zone_weights,envelope: 1; lecture: 0.8; lab: 1; services: 1,assumed,space-based weighting following [6]; weights assumed

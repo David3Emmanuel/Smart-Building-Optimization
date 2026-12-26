@@ -75,7 +75,7 @@ def test_breaches_are_counted_per_intervention():
 
 def test_zone_and_budget_breaches():
     case = default_case().with_changes(
-        components=(ROOF, FACADE, HVAC), periods=1, zone_cap=1
+        components=(ROOF, FACADE, HVAC), periods=1, zone_cap=1, quarterly_budget=100e6
     )
     inventory, _ = build(case)
     decision = np.array([[REPLACE], [MINOR], [REPLACE]])

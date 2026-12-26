@@ -100,24 +100,24 @@ _COMPONENT_FIELDS: tuple[str, ...] = (
 _COMPONENT_TAGS: dict[str, Tag] = {
     "zone": Tag("assumed", "space the component serves, from the faculty-block layout"),
     "consequence_weight": Tag("assumed", "space weight of the served zone, following [6]"),
-    "life_years": Tag("assumed", "published service-life range for the element class"),
-    "beta": Tag("assumed", "Weibull shape reflecting the wear-out of the element class"),
+    "life_years": Tag("assumed", "service life assumed for the element class"),
+    "beta": Tag("assumed", "Weibull shape the chain is compared with; it does not enter the matrix"),
     "initial_state": Tag("assumed", "mid-life condition survey of an ageing block"),
-    "replacement_cost": Tag("assumed", "published unit rate for the class, escalated to 2026 naira"),
+    "replacement_cost": Tag("assumed", "plausible replacement cost in 2026 naira, not a quoted price"),
     "repair_share": Tag("assumed", "major repair as a share of replacement cost"),
     "minor_share": Tag("assumed", "routine maintenance as a share of replacement cost"),
-    "replacement_hours": Tag("assumed", "crew-hours for the intervention, from productivity rates"),
+    "replacement_hours": Tag("assumed", "crew-hours assumed for the intervention"),
     "repair_hours_share": Tag("assumed", "share of replacement hours a major repair consumes"),
     "minor_hours_share": Tag("assumed", "share of replacement hours routine maintenance consumes"),
     "material": Tag("assumed", "shared material type the intervention draws on"),
-    "replacement_quantity": Tag("assumed", "bill-of-quantity estimate for the intervention"),
+    "replacement_quantity": Tag("assumed", "quantity assumed for the intervention"),
     "repair_quantity_share": Tag("assumed", "share of replacement material a major repair consumes"),
     "minor_quantity_share": Tag("assumed", "share of replacement material maintenance consumes"),
-    "replacement_embodied": Tag("assumed", "embodied emissions from a published factor set"),
+    "replacement_embodied": Tag("assumed", "plausible embodied emissions of a replacement"),
     "repair_embodied_share": Tag("assumed", "share of embodied emissions a major repair carries"),
     "minor_embodied_share": Tag("assumed", "share of embodied emissions maintenance carries"),
-    "failure_cost": Tag("assumed", "consequence cost of a failed component, facility-management data"),
-    "operational_emissions": Tag("assumed", "operational emissions per state from the grid factor"),
+    "failure_cost": Tag("assumed", "consequence cost assumed for a failed component"),
+    "operational_emissions": Tag("assumed", "extra operational emissions per quarter over a component in new condition"),
     "comfort_critical": Tag("chapter3", "Chapter 3 §3.4.3: comfort covers HVAC plant and windows"),
     "repair_restored_state": Tag(
         "chapter3", "Chapter 3 §3.6: repair returns the component to the good state, index 1"
@@ -147,8 +147,8 @@ class Case:
     minor_deterioration_factor: float = 0.75
     discount_factor: float = 0.985
     condition_floor: float = 0.60
-    failure_cap: float = 0.10
-    comfort_floor: float = 0.90
+    failure_cap: float = 0.15
+    comfort_floor: float = 0.80
     quarterly_budget: float = 120_000_000.0
     quarterly_labour_cap: float = 3_500.0
     zone_cap: int = 2
@@ -297,12 +297,12 @@ _GLOBAL_TAGS: dict[str, Tag] = {
     "minor_deterioration_factor": Tag("assumed", "routine maintenance slows the hazard by a quarter"),
     "discount_factor": Tag("chapter3", "Chapter 3 §3.6: delta = 0.985 per quarter"),
     "condition_floor": Tag("chapter3", "Chapter 3 §3.6: condition floor 0.60"),
-    "failure_cap": Tag("chapter3", "Chapter 3 §3.6: failure cap epsilon = 0.10"),
-    "comfort_floor": Tag("chapter3", "Chapter 3 §3.6: comfort floor C_min = 0.90"),
+    "failure_cap": Tag("chapter3", "Chapter 3 §3.6: failure cap epsilon = 0.15"),
+    "comfort_floor": Tag("chapter3", "Chapter 3 §3.6: comfort floor C_min = 0.80"),
     "quarterly_budget": Tag("assumed", "operating budget for the building class, in 2026 naira"),
     "quarterly_labour_cap": Tag("assumed", "maintenance crew hours available per quarter"),
     "zone_cap": Tag("chapter3", "Chapter 3 §3.6: zone cap N_z = 2"),
-    "grid_factor": Tag("assumed", "stated grid factor for operational emissions"),
+    "grid_factor": Tag("assumed", "for converting a building's energy bills; the model does not use it"),
 }
 
 
@@ -325,7 +325,7 @@ ROOF = Component(
     life_years=30.0,
     beta=3.0,
     initial_state=(0.05, 0.65, 0.30, 0.00),
-    replacement_cost=49_500_000.0,
+    replacement_cost=22_000_000.0,
     repair_share=0.25,
     minor_share=0.01,
     replacement_hours=2_400.0,
@@ -430,7 +430,7 @@ ELECTRICAL = Component(
     name="electrical",
     component_class="electrical",
     zone="services",
-    consequence_weight=0.6,
+    consequence_weight=1.0,
     life_years=30.0,
     beta=2.0,
     initial_state=(0.20, 0.60, 0.20, 0.00),
@@ -487,7 +487,7 @@ CLIMATE_FACTORS: dict[str, dict[str, float]] = {
 
 _CASE = Case(
     components=(ROOF, FACADE, WINDOWS, HVAC, ELECTRICAL, PLUMBING),
-    zone_weights={"envelope": 1.0, "lecture": 0.8, "lab": 1.0, "services": 0.6},
+    zone_weights={"envelope": 1.0, "lecture": 0.8, "lab": 1.0, "services": 1.0},
     failure_probability=(0.0, 0.0, 0.15, 1.00),
     comfort_values=(1.00, 0.90, 0.60, 0.20),
     climate_factors=CLIMATE_FACTORS,

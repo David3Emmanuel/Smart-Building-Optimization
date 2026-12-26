@@ -46,7 +46,7 @@ package BuildingMaintenanceOptimization {
         attribute materialCap : Real[0..*];
         attribute zoneCap : Integer = 2;
         attribute conditionFloor : Real = 0.60;
-        attribute failureCap : Real = 0.10;
+        attribute failureCap : Real = 0.15;
     }
 
     item def InitialStateDistribution {
@@ -80,7 +80,7 @@ package BuildingMaintenanceOptimization {
         doc /* The comfort value of each condition state for the systems the
                comfort constraint covers, and the floor they are held above. */
         attribute value : Real[0..*];
-        attribute floorValue : Real = 0.90;
+        attribute floorValue : Real = 0.80;
     }
 
     item def PlanSet {
