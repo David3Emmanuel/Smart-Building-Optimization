@@ -38,7 +38,7 @@ smart_building_optimization/
   cli.py          argument parsing only
 tests/       tests across data, model, solve, report and workflows
 docs/        case-parameters.md (generated: every value with its provenance)
-exports/     sample-data (the pack the client fills with sourced data)
+exports/     sample-data (the pack a building owner fills with sourced data)
 ```
 
 ## Use
@@ -148,8 +148,8 @@ raise `--grid-cost` and `--grid-risk` if that happens.
 
 `export-data` writes the case as an input template: `sample-data.xlsx` (one
 sheet per data family, a data collection map and the provenance of every value),
-the same inputs as CSV, and a README for the recipient. It is the pack a client
-fills with sourced data; the **Collect** sheet names what to collect, the usual
+the same inputs as CSV, and a README for the recipient. It is the pack a building
+owner fills with sourced data; the **Collect** sheet names what to collect, the usual
 source, the unit and where it goes, and the **Derived output** sheet shows the
 matrices and service lives the model fits from the inputs.
 

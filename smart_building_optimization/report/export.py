@@ -1,6 +1,6 @@
 """Export the synthetic case as a data-collection pack.
 
-The pack is what a client fills in to replace the assumed values with sourced
+The pack is what a building owner fills in to replace the assumed values with sourced
 data: one workbook with a sheet per data family, a short guide, the data
 collection map and the provenance of every value, plus the same inputs as CSV.
 The derived matrices are included for reference; they are model output, not
@@ -228,7 +228,7 @@ DATA_COLLECTION = (
     ),
     (
         "Discount rate",
-        "Client's real discount rate, converted to a quarterly factor",
+        "Building owner's real discount rate, converted to a quarterly factor",
         "Finance policy, treasury guidance",
         "factor per quarter",
         "Resources: discount_factor",

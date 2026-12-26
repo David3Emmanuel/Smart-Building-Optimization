@@ -19,6 +19,6 @@ Material caps,Quarterly procurement or supply limit for each material line,"Proc
 Zone capacity,How many interventions a zone can absorb in one quarter without disruption,Operations and facilities judgement,count per quarter,"Resources, Period caps: zone_cap"
 Access windows,"Quarters in which each action is physically possible: academic calendar, rainy season, plant shutdowns, access restrictions","Academic calendar, maintenance plan, facilities constraints",quarter numbers 1 to 4,Windows: allowed_quarters
 Policy floors,"Minimum acceptable condition, maximum tolerated failure probability, and minimum comfort service level","Owner policy, national standards, insurer requirements","index, 0 to 1","Resources: condition_floor, failure_cap, comfort_floor"
-Discount rate,"Client's real discount rate, converted to a quarterly factor","Finance policy, treasury guidance",factor per quarter,Resources: discount_factor
+Discount rate,"Building owner's real discount rate, converted to a quarterly factor","Finance policy, treasury guidance",factor per quarter,Resources: discount_factor
 Routine maintenance effect,"How much routine servicing slows deterioration, from trials or judgement","Maintenance trials, expert judgement","multiplier, 0 to 1",Resources: minor_deterioration_factor
 Grid factor,Carbon intensity of the electricity the building uses,"Utility disclosure, grid operator data",kgCO2e per kWh,Resources: grid_factor
