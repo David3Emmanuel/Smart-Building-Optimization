@@ -230,8 +230,7 @@ class StudyReport:
             axis.scatter([x], [y], marker=marker, s=100, facecolor="none",
                          edgecolor=ACCENT, linewidth=1.8, zorder=4)
             axis.annotate(label, (x, y), textcoords="offset points",
-                          ha="right" if name == "Robust" else "left",
-                          xytext=(-10, -14) if name == "Robust" else (10, 6))
+                          xytext=(8, 5) if name == "Robust" else (8, -14))
         axis.set_xlabel("Discounted cost, million naira")
         axis.set_ylabel("Weighted failure risk")
         axis.grid(color=GRID, linewidth=0.7)
