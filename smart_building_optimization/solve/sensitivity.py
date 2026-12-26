@@ -83,6 +83,8 @@ def variations(case: Case) -> list[Variation]:
          {"material_caps": {k: SLACK * v for k, v in case.material_caps.items()}}),
         ("zone cap", "1", {"zone_cap": 1}),
         ("zone cap", "3", {"zone_cap": 3}),
+        ("failure cap", "0.15", {"failure_cap": 0.15}),
+        ("failure cap", "0.20", {"failure_cap": 0.20}),
         ("condition floor", "0.55", {"condition_floor": 0.55}),
         ("condition floor", "0.65", {"condition_floor": 0.65}),
         ("discount factor", "0.975", {"discount_factor": 0.975}),
