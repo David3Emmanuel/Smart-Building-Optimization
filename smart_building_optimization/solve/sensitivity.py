@@ -64,6 +64,17 @@ def _climate(case: Case, scale: float) -> Case:
     )
 
 
+def _plant_climate(case: Case, high: float) -> Case:
+    """Faster climate wear on the HVAC plant alone, other classes unchanged.
+
+    The moderate factor keeps its base proportion of the high scenario's effect.
+    """
+    base = case.climate_factors["hvac"]
+    scale = (high - 1.0) / (base["high"] - 1.0)
+    factors = {s: 1.0 + scale * (value - 1.0) for s, value in base.items()}
+    return case.with_changes(climate_factors={**case.climate_factors, "hvac": factors})
+
+
 def variations(case: Case) -> list[Variation]:
     """Table 3-5, one parameter at a time around the base case."""
     fabric = case.material_caps["fabric"]
@@ -111,6 +122,10 @@ def variations(case: Case) -> list[Variation]:
         Variation("windows-open", "access windows", "open", _windows(case, False)),
         Variation("climate-half", "climate factors", "half", _climate(case, 0.5)),
         Variation("climate-double", "climate factors", "double", _climate(case, 2.0)),
+        Variation("hvac-climate-1.35", "HVAC climate factor", "1.35",
+                  _plant_climate(case, 1.35)),
+        Variation("hvac-climate-1.69", "HVAC climate factor", "1.69",
+                  _plant_climate(case, 1.69)),
         Variation("discount-all", "risk and carbon", "discounted", case, True),
     ]
     return built
